@@ -1,40 +1,52 @@
 document.addEventListener('DOMContentLoaded', function() {
     const blogPosts = [
         {
+            title: 'Case Study of Autonomous vs Human-in-the-Loop Development',
+            filename: 'autonomous-vs-human-loop.html',
+            excerpt: 'A comprehensive case study exploring the trade-offs between autonomous AI agents and human oversight in software development, based on real-world experience with Windsurf and Syntext.',
+            date: '2025-09-15'
+        },
+        {
+            title: 'Navigating the New Frontier: Securing Autonomous AI in a High-Risk Landscape',
+            filename: 'securing-autonomous-ai.html',
+            excerpt: 'Exploring the critical security challenges and defense strategies for autonomous AI systems in enterprise environments',
+            date: '2025-09-08'
+        },
+        {
             title: 'The Anatomy of a Successful AI Pilot',
             filename: 'anatomy-of-successful-ai-pilot.html',
             excerpt: 'Learn the common pitfalls of AI pilots and a proven 3-step framework for success.',
-            date: '2024-05-10'
+            date: '2025-08-10'
         },
         {
             title: 'Sentient Silicon: A Biological Lens',
             filename: 'sentient-silicon.html',
             excerpt: 'Examining AI through the lens of biological intelligence.',
-            date: '2024-04-15'
+            date: '2025-04-15'
         },
         {
             title: 'LLMs and Consciousness',
             filename: 'llm-and-consciousness.html',
             excerpt: 'Exploring the relationship between language models and consciousness.',
-            date: '2024-03-20'
+            date: '2025-03-20'
         },
         {
             title: 'The Extreme Playbook for AI',
             filename: 'extreme-playbook-ai.html',
             excerpt: 'Pushing the boundaries of what\'s possible with artificial intelligence.',
-            date: '2024-02-15'
+            date: '2025-02-15'
         },
         {
             title: 'Delivering AI: Why AI Alone Won\'t Lead the Future',
             filename: 'delivering-ai.html',
             excerpt: 'Exploring the limitations and future of AI implementation.',
-            date: '2024-01-10'
+            date: '2025-01-10'
         },
         {
             title: 'Getting Started with AI',
             filename: 'getting-started.html',
             excerpt: 'Learn the fundamentals of building AI-powered products.',
-            date: '2023-12-01'
+            date: '2024-12-01'
         }
     ].sort((a, b) => new Date(b.date) - new Date(a.date));
 
@@ -71,7 +83,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // Update the blog preview on the homepage
-    if (document.querySelector('.blog-grid')) {
+    if (document.getElementById('blog-preview-container')) {
         const previewPosts = [...blogPosts].slice(0, 2); // Show only first 2 posts on homepage
         renderBlogPosts(previewPosts, 'blog-preview-container');
     }
