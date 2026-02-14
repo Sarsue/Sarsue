@@ -1,6 +1,12 @@
 document.addEventListener('DOMContentLoaded', function() {
     const blogPosts = [
         {
+            title: 'Bitcoin and the Agentic Economy: The Foundation of Future Work and Exponential Economic Growth',
+            filename: 'bitcoin-and-the-agentic-economy.html',
+            excerpt: 'Why autonomous AI agents need a permissionless monetary layer, and why Bitcoin + Lightning are the settlement and transaction rails for machine-native commerce.',
+            date: '2026-02-14'
+        },
+        {
             title: 'Case Study of Autonomous vs Human-in-the-Loop Development',
             filename: 'autonomous-vs-human-loop.html',
             excerpt: 'A comprehensive case study exploring the trade-offs between autonomous AI agents and human oversight in software development, based on real-world experience with Windsurf and Syntext.',
