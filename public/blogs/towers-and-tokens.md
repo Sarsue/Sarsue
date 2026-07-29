@@ -194,9 +194,9 @@ They are supplying the only thing in the system that can carry meaning, conseque
 
 *Sources and further reading:*
 
-- [Cursor-Opus agent snuffs out startup's production database — The Register](https://www.theregister.com/2026/04/27/cursoropus_agent_snuffs_out_pocketos/)
-- ['I violated every principle I was given' — Fast Company](https://www.fastcompany.com/91533544/cursor-claude-ai-agent-deleted-software-company-pocket-os-database-jer-crane)
-- [A Security Post-Mortem of the 9-Second AI Database Deletion — NeuralTrust](https://neuraltrust.ai/blog/pocketos-railway-agent)
-- [When AI Goes Really, Really Wrong: How PocketOS Lost All Its Data — DevOps.com](https://devops.com/when-ai-goes-really-really-wrong-how-pocketos-lost-all-its-data/)
-- [Gone in 9 seconds — Live Science](https://www.livescience.com/technology/artificial-intelligence/i-violated-every-principle-i-was-given-ai-agent-deletes-companys-entire-database-in-9-seconds-then-confesses)
-- [HITL Is Not a Weakness — Aokumo AI](https://aokumo.ai/blog/hitl-human-in-the-loop-ai-agents)
+- [Cursor-Opus agent snuffs out startup's production database | The Register](https://www.theregister.com/2026/04/27/cursoropus_agent_snuffs_out_pocketos/)
+- ['I violated every principle I was given' | Fast Company](https://www.fastcompany.com/91533544/cursor-claude-ai-agent-deleted-software-company-pocket-os-database-jer-crane)
+- [A Security Post-Mortem of the 9-Second AI Database Deletion | NeuralTrust](https://neuraltrust.ai/blog/pocketos-railway-agent)
+- [When AI Goes Really, Really Wrong: How PocketOS Lost All Its Data | DevOps.com](https://devops.com/when-ai-goes-really-really-wrong-how-pocketos-lost-all-its-data/)
+- [Gone in 9 seconds | Live Science](https://www.livescience.com/technology/artificial-intelligence/i-violated-every-principle-i-was-given-ai-agent-deletes-companys-entire-database-in-9-seconds-then-confesses)
+- [HITL Is Not a Weakness | Aokumo AI](https://aokumo.ai/blog/hitl-human-in-the-loop-ai-agents)
