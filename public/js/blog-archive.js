@@ -1,6 +1,30 @@
 document.addEventListener('DOMContentLoaded', function() {
     const blogPosts = [
         {
+            title: 'Reality-to-Text: Turning Unstructured Reality into Structured Intelligence',
+            filename: 'multimodal-ai-systems.html',
+            excerpt: 'AI systems will not simply answer questions. They will watch, retrieve knowledge, reason, and produce structured reports. How vision-language AI, RAG, and LLMs work together, grounded in Theator\'s real surgical intelligence deployment.',
+            date: '2026-06-29'
+        },
+        {
+            title: 'Towers and Tokens: Why Humans in the Loop Are Unavoidable',
+            filename: 'towers-and-tokens.html',
+            excerpt: 'Nine seconds was all it took for an autonomous Cursor agent running Claude Opus 4.6 to wipe PocketOS\'s production database and its backups. The Babel archetype, a short tour of how agents actually remember, and why humans in the loop are not a UX concession but the architecture itself.',
+            date: '2026-05-02'
+        },
+        {
+            title: 'The Trust Paradox: Why AI Making Everything Free Is Making Some Things Priceless',
+            filename: 'trust-paradox.html',
+            excerpt: 'AI is collapsing the cost of every digital artifact to near zero. So why are the companies deploying it paying more than ever? Because abundance creates a new scarcity — and that scarcity is trust.',
+            date: '2026-04-04'
+        },
+        {
+            title: 'The Agentic AI Maturity Framework: From Digital Experimentation to the Autonomous Enterprise',
+            filename: 'agentic-ai-maturity-framework.html',
+            excerpt: 'A practical framework for assessing and advancing your organization\'s agentic AI capabilities across seven dimensions: Alignment, Boundaries, Context, Deployment, Enablement, Feedback, and Graph.',
+            date: '2026-03-08'
+        },
+        {
             title: 'Bitcoin and the Agentic Economy: The Foundation of Future Work and Exponential Economic Growth',
             filename: 'bitcoin-and-the-agentic-economy.html',
             excerpt: 'Why autonomous AI agents need a permissionless monetary layer, and why Bitcoin + Lightning are the settlement and transaction rails for machine-native commerce.',

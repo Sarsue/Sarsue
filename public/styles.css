@@ -387,6 +387,30 @@ ul {
     border-bottom: 1px solid var(--rule);
 }
 
+.legal {
+    padding: 4rem 0;
+}
+
+.legal .container {
+    max-width: 720px;
+}
+
+.legal h1 {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+}
+
+.legal h2 {
+    font-size: 1.2rem;
+    margin-top: 2rem;
+    margin-bottom: 0.5rem;
+}
+
+.legal p {
+    margin-bottom: 1rem;
+    color: var(--text-mute);
+}
+
 .about h2 {
     text-align: center;
     font-size: 1.4rem;
@@ -1095,6 +1119,307 @@ ul {
 #blockData h2 { margin-top: 0; color: #E0E0E0; }
 #blockData p { margin: 10px 0; color: #B0B0B0; }
 #blockData p strong { color: #E0E0E0; }
+
+/* ===== Overview Table ===== */
+.overview {
+    padding: 3rem 0;
+    background-color: var(--cream-elev);
+    border-bottom: 1px solid var(--rule);
+}
+
+.overview-table {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.overview-col {
+    padding: 1.8rem 1.6rem;
+    border-right: 1px solid var(--rule);
+}
+
+.overview-col:last-child {
+    border-right: none;
+}
+
+.overview-col h4 {
+    font-size: 0.78rem;
+    font-variant-caps: all-small-caps;
+    letter-spacing: 0.12em;
+    font-weight: 700;
+    color: var(--dark);
+    margin-bottom: 1.1rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--rule);
+}
+
+.overview-col ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.overview-col ul li {
+    font-size: 0.95rem;
+    color: var(--text);
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--rule-soft);
+    line-height: 1.45;
+}
+
+.overview-col ul li:last-child {
+    border-bottom: none;
+}
+
+@media (max-width: 768px) {
+    .overview-table {
+        grid-template-columns: 1fr;
+    }
+    .overview-col {
+        border-right: none;
+        border-bottom: 1px solid var(--rule);
+    }
+    .overview-col:last-child {
+        border-bottom: none;
+    }
+}
+
+/* ===== Problems ===== */
+.problems {
+    padding: 4rem 0;
+    background-color: var(--cream);
+    border-bottom: 1px solid var(--rule);
+}
+
+.problems h2 {
+    text-align: center;
+    margin-bottom: 2rem;
+    font-size: 1.4rem;
+    font-variant-caps: all-small-caps;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+}
+
+.problems-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.25rem;
+}
+
+.problem-card {
+    background: var(--cream-elev);
+    padding: 1.4rem;
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    transition: var(--transition);
+}
+
+.problem-card:hover {
+    border-color: #d8cfba;
+    box-shadow: var(--shadow-sm);
+}
+
+.problem-card i {
+    font-size: 1.1rem;
+    color: var(--link);
+    margin-bottom: 0.7rem;
+    display: block;
+    opacity: 0.8;
+}
+
+.problem-card h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: var(--dark);
+}
+
+.problem-card p {
+    font-size: 0.93rem;
+    color: var(--text-mute);
+    line-height: 1.55;
+    margin-bottom: 0;
+    font-style: italic;
+}
+
+/* ===== Process ===== */
+.process {
+    padding: 4rem 0;
+    background-color: var(--cream-elev);
+    border-bottom: 1px solid var(--rule);
+}
+
+.process h2 {
+    text-align: center;
+    margin-bottom: 0.5rem;
+    font-size: 1.4rem;
+    font-variant-caps: all-small-caps;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+}
+
+.process-belief {
+    max-width: 56ch;
+    margin: 2.5rem auto 0;
+    text-align: center;
+    font-style: italic;
+    color: var(--text-mute);
+    font-size: 1rem;
+    border-top: 1px solid var(--rule);
+    padding-top: 1.8rem;
+}
+
+/* ===== Flow Diagram ===== */
+.flow {
+    max-width: 860px;
+    margin: 2.5rem auto 0;
+}
+
+.flow-top {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+}
+
+.flow-node {
+    background: var(--cream-elev);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    padding: 1.2rem 1.4rem;
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+}
+
+.flow-node h4 {
+    margin-bottom: 0.35rem;
+    font-size: 1rem;
+    color: var(--dark);
+}
+
+.flow-node p {
+    font-size: 0.9rem;
+    color: var(--text-mute);
+    margin-bottom: 0;
+    font-style: italic;
+}
+
+.flow-node-entry {
+    border-color: var(--dark);
+    position: relative;
+}
+
+.flow-node-decision {
+    background: var(--dark);
+    border-color: var(--dark);
+}
+
+.flow-node-decision h4,
+.flow-node-decision p {
+    color: var(--cream);
+}
+
+.flow-node-primary {
+    background: var(--cream-elev);
+    border-color: var(--rule);
+}
+
+.flow-node-build {
+    background: var(--cream);
+    border-color: var(--rule);
+}
+
+.flow-tag {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-variant-caps: all-small-caps;
+    letter-spacing: 0.1em;
+    color: var(--link);
+    border: 1px solid var(--link);
+    border-radius: 2px;
+    padding: 1px 7px;
+    margin-bottom: 0.6rem;
+}
+
+.flow-connector-down {
+    width: 1px;
+    height: 28px;
+    background: var(--rule);
+    margin: 0 auto;
+}
+
+.flow-branch-labels {
+    display: flex;
+    justify-content: space-around;
+    max-width: 860px;
+    margin: 1.4rem auto 0.6rem;
+}
+
+.flow-branch-label {
+    font-size: 0.8rem;
+    font-variant-caps: all-small-caps;
+    letter-spacing: 0.1em;
+    font-weight: 600;
+    padding: 0.25rem 0.9rem;
+    border-radius: 2px;
+}
+
+.label-left {
+    color: var(--text-mute);
+    border: 1px solid var(--rule);
+}
+
+.label-right {
+    color: var(--cream);
+    background: var(--dark);
+    border: 1px solid var(--dark);
+}
+
+.flow-paths {
+    display: grid;
+    grid-template-columns: 1fr 1px 1fr;
+    gap: 0 2rem;
+    align-items: start;
+}
+
+.flow-path {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+}
+
+.flow-path-divider {
+    background: var(--rule);
+    width: 1px;
+    align-self: stretch;
+}
+
+.process-belief {
+    text-align: center;
+    font-style: italic;
+    color: var(--text-mute);
+    font-size: 1rem;
+    margin-top: 2.5rem;
+    max-width: 56ch;
+    margin-left: auto;
+    margin-right: auto;
+    border-top: 1px solid var(--rule);
+    padding-top: 1.5rem;
+}
+
+@media (max-width: 680px) {
+    .flow-paths {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+    }
+    .flow-path-divider { display: none; }
+    .flow-branch-labels { flex-direction: column; align-items: center; gap: 0.5rem; }
+}
 
 /* ===== Consulting page additions ===== */
 
