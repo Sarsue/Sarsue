@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reality-to-Text: Turning Unstructured Reality into Structured Intelligence | Osas Inc</title>
+    <link rel="icon" href="../favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        .blog-post {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+            line-height: 1.6;
+        }
+        .blog-post h1, .blog-post h2, .blog-post h3 {
+            color: #2c3e50;
+            margin-top: 2rem;
+        }
+        .blog-post p { margin-bottom: 1.5rem; }
+        .blog-post img {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 1.5rem auto;
+            border-radius: 6px;
+        }
+        .blog-post a { color: #3498db; text-decoration: none; }
+        .blog-post a:hover { text-decoration: underline; }
+        .post-meta {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid #ecf0f1;
+            padding-bottom: 1rem;
+        }
+        .blog-post table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.5rem 0;
+            font-size: 0.95rem;
+        }
+        .blog-post th {
+            background: #2c3e50;
+            color: white;
+            padding: 0.6rem 1rem;
+            text-align: left;
+        }
+        .blog-post td {
+            padding: 0.6rem 1rem;
+            border-bottom: 1px solid #ecf0f1;
+        }
+        .blog-post tr:nth-child(even) td { background: #f8f9fa; }
+        .blog-post pre {
+            background: #f4f4f4;
+            border-left: 4px solid #3498db;
+            padding: 1rem 1.2rem;
+            overflow-x: auto;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+        .blog-post code {
+            background: #f4f4f4;
+            padding: 0.2em 0.4em;
+            border-radius: 3px;
+            font-size: 0.9em;
+        }
+        .blog-post pre code {
+            background: none;
+            padding: 0;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav>
+            <ul>
+                <li><a href="../index.html">Home</a></li>
+                <li><a href="../blog-archive.html">Blog</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="blog-post">
+        <h1>Reality-to-Text: Turning Unstructured Reality into Structured Intelligence</h1>
+        <div class="post-meta">
+            <span>June 29, 2026</span> · <span>10 min read</span>
+        </div>
+        <div id="post-content"><p>Loading post...</p></div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>© 2026 Osas Emmanuel Igbinedion + AI</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script>
+        fetch('multimodal-ai-systems.md')
+            .then(r => r.ok ? r.text() : Promise.reject(r.status))
+            .then(md => {
+                document.getElementById('post-content').innerHTML = marked.parse(md);
+            })
+            .catch(e => {
+                document.getElementById('post-content').innerHTML = '<p>Error loading post.</p>';
+                console.error(e);
+            });
+    </script>
+</body>
+</html>

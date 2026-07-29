@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Agentic AI Maturity Framework: From Digital Experimentation to the Autonomous Enterprise | Osas Inc</title>
+    <link rel="icon" href="../favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <header>
+        <nav>
+            <ul>
+                <li><a href="../index.html">Home</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <!-- Blog Post Content Section -->
+    <section class="container">
+        <div id="blog-content">
+            <!-- Markdown content will be loaded here -->
+            <p>Loading post...</p>
+        </div>
+    </section>
+
+    <!-- Include marked.js from CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script>
+        fetch('agentic-ai-maturity-framework.md')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.text();
+            })
+            .then(markdown => {
+                const htmlContent = marked.parse(markdown);
+                document.getElementById('blog-content').innerHTML = htmlContent;
+            })
+            .catch(error => {
+                console.error('Error fetching or parsing markdown:', error);
+                document.getElementById('blog-content').innerHTML = '<p>Error loading blog post.</p>';
+            });
+    </script>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <p>© 2026 Osas Emmanuel Igbinedion + AI</p>
+        </div>
+    </footer>
+</body>
+</html>
