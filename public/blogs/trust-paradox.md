@@ -86,7 +86,7 @@ The abundance is already here. The question now is who will build and own the tr
 
 ## Getting started
 
-- **Join the free weekly webinar.** Bring your trust gap. I'll help you map what it's actually costing you, live. [Register here](../index.html#webinar)
+- **Get in touch.** Bring your trust gap. I'll help you map what it's actually costing you. [Start here](../index.html#contact)
 
 ---
 

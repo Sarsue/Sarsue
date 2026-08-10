@@ -136,4 +136,4 @@ Whether the input is a surgery, a factory floor, or a stack of client intake for
 
 Surgery is one proof point. The same pattern applies to intake forms, case files, inspection photos, call recordings, or any other unstructured data your team already has sitting around unused.
 
-[Join the free weekly webinar](../index.html#webinar) and bring your own data. We will map out what this looks like for your business, live.
+[Get in touch](../index.html#contact) and tell me what your business is sitting on. We will map out what this looks like for you.
