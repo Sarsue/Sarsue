@@ -1,6 +1,12 @@
 document.addEventListener('DOMContentLoaded', function() {
     const blogPosts = [
         {
+            title: 'Before You Spend $100,000 on AI, Answer These Five Questions',
+            filename: 'five-questions-before-ai.html',
+            excerpt: 'The biggest mistake businesses are making with AI is not choosing the wrong model. It is solving the wrong problem. A field guide to running an AI project that pays for itself: how to tell whether your software is the problem, how to find the people being used as integration layers, and the four levels of AI assistance most projects confuse.',
+            date: '2026-08-08'
+        },
+        {
             title: 'Reality-to-Text: Turning Unstructured Reality into Structured Intelligence',
             filename: 'multimodal-ai-systems.html',
             excerpt: 'AI systems will not simply answer questions. They will watch, retrieve knowledge, reason, and produce structured reports. How vision-language AI, RAG, and LLMs work together, grounded in Theator\'s real surgical intelligence deployment.',
