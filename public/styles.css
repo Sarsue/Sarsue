@@ -1209,6 +1209,19 @@ ul {
     gap: 1.25rem;
 }
 
+.how-i-work-body {
+    max-width: 700px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.how-i-work-body p {
+    font-size: 1.05rem;
+    line-height: 1.7;
+    color: var(--text);
+    margin: 0;
+}
+
 .problem-card {
     background: var(--cream-elev);
     padding: 1.4rem;
