@@ -447,6 +447,30 @@ ul {
     margin-top: 2rem !important;
 }
 
+.proof {
+    border-top: 1px solid var(--rule);
+}
+
+.proof-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 auto;
+    max-width: 640px;
+    text-align: left;
+}
+
+.proof-list li {
+    font-size: 0.95rem;
+    color: var(--text);
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--rule-soft);
+    line-height: 1.55;
+}
+
+.proof-list li:last-child {
+    border-bottom: none;
+}
+
 .stats {
     display: flex;
     justify-content: center;
