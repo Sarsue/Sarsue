@@ -9,7 +9,7 @@ window.BLOG_POSTS = [
         {
             title: 'Why Did the Car Fail? How I\'d Build the AI That Answers It',
             filename: 'why-the-car-failed.html',
-            excerpt: 'A car comes back with the same fault code twice. The answer to why already exists, spread across five systems that have never spoken to each other. A step by step design for an AI that finds the root cause, and why the same steps work for a ten-person service business.',
+            excerpt: 'A car comes back with the same fault code twice. The technician fixed the symptom. Nobody found the cause. A step by step design for an AI that assembles the evidence, and why the same engineering works for any service business.',
             date: '2026-10-28'
         },
         {
