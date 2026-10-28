@@ -7,6 +7,18 @@
 // The footer year was standing in for it, and drifting.
 window.BLOG_POSTS = [
         {
+            title: 'Why Did the Car Fail? How I\'d Build the AI That Answers It',
+            filename: 'why-the-car-failed.html',
+            excerpt: 'A car comes back with the same fault code twice. The answer to why already exists, spread across five systems that have never spoken to each other. A step by step design for an AI that finds the root cause, and why the same steps work for a ten-person service business.',
+            date: '2026-10-28'
+        },
+        {
+            title: 'The AI Answer You Can\'t Check Is Worth Nothing',
+            filename: 'answer-you-cant-check.html',
+            excerpt: 'AI reliability is not a model problem, it is a systems problem. A fault code table extracted wrongly meant the model never had a chance of being right, and it read perfectly well. Why the path back to the evidence matters as much as the answer, and the five questions to ask before you buy.',
+            date: '2026-08-29'
+        },
+        {
             title: 'Porsche Just Paid $1.5B to Learn AI Is Hardware, Not Software',
             filename: 'ai-is-hardware-not-software.html',
             excerpt: 'Porsche just paid Tata Consultancy Services $1.5B to fix an AI problem, not buy a subscription. Why AI behaves more like flaky hardware than clean software, and what that means for a business that will never make that call.',
