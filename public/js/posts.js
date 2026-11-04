@@ -7,9 +7,9 @@
 // The footer year was standing in for it, and drifting.
 window.BLOG_POSTS = [
         {
-            title: 'Making Every Vehicle Observable: How I\'d Build a Vehicle Observability Platform',
+            title: 'How I\'d Build It: A Vehicle Observability Platform',
             filename: 'why-the-car-failed.html',
-            excerpt: 'Connected vehicles generate data from dozens of computers and hundreds of sensors, and they are not always online. A step by step design for a platform that collects that data at the edge, streams it to the cloud, and turns it into decisions engineers can act on.',
+            excerpt: 'Connected vehicles generate data from dozens of computers and hundreds of sensors, and they are not always online. A step by step design for a platform that collects that data at the edge, streams it to the cloud, and uses knowledge graphs and GraphRAG to help engineers find why problems happen.',
             date: '2026-11-04'
         },
         {

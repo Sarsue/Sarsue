@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 745" width="900" height="745" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0f1f3d"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1f6feb"/>
+    </marker>
+    <style>
+      .box { fill: #ffffff; stroke: #c9d4e5; stroke-width: 1.5; }
+      .soft { fill: #f7f9fc; stroke: #c9d4e5; stroke-width: 1.5; }
+      .ai { fill: #eef4fe; stroke: #1f6feb; stroke-width: 1.5; }
+      .badge { fill: #0f1f3d; }
+      .badge-ai { fill: #1f6feb; }
+      .num { fill: #ffffff; font-size: 14px; font-weight: 700; text-anchor: middle; }
+      .title { fill: #0f1f3d; font-size: 16px; font-weight: 700; }
+      .sub { fill: #5b6475; font-size: 13px; }
+      .path { fill: #5b6475; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; }
+      .flow { stroke: #0f1f3d; stroke-width: 2; fill: none; }
+      .note { fill: #5b6475; font-size: 13px; font-style: italic; text-anchor: middle; }
+    </style>
+  </defs>
+
+  <rect width="900" height="745" fill="#ffffff"/>
+  <text x="40" y="42" fill="#0f1f3d" font-size="24" font-weight="700">Platform architecture</text>
+
+  <!-- 1. Edge -->
+  <rect class="box" x="60" y="70" width="780" height="60" rx="10"/>
+  <circle class="badge" cx="88" cy="100" r="13"/><text class="num" x="88" y="105">1</text>
+  <text class="title" x="112" y="96">Vehicle edge collection</text>
+  <text class="sub" x="112" y="117">Decode CAN and Ethernet messages, timestamp, buffer, prioritize</text>
+  <line class="flow" x1="450" y1="131" x2="450" y2="166" marker-end="url(#arrow)"/>
+
+  <!-- 2. Ingestion -->
+  <rect class="box" x="60" y="170" width="780" height="60" rx="10"/>
+  <circle class="badge" cx="88" cy="200" r="13"/><text class="num" x="88" y="205">2</text>
+  <text class="title" x="112" y="196">Ingestion</text>
+  <text class="sub" x="112" y="217">MQTT broker (EMQX) receives from vehicles. Kafka keeps a durable event stream.</text>
+  <line class="flow" x1="300" y1="231" x2="244" y2="290" marker-end="url(#arrow)"/>
+  <line class="flow" x1="600" y1="231" x2="656" y2="290" marker-end="url(#arrow)"/>
+
+  <text class="path" x="60" y="282">REAL-TIME PATH</text>
+  <text class="path" x="840" y="282" text-anchor="end">INVESTIGATION PATH</text>
+
+  <!-- Left: real-time path -->
+  <rect class="box" x="60" y="295" width="360" height="70" rx="10"/>
+  <circle class="badge" cx="88" cy="330" r="13"/><text class="num" x="88" y="335">3</text>
+  <text class="title" x="112" y="325">Stream processing</text>
+  <text class="sub" x="112" y="347">Flink: rolling windows, trends, correlation</text>
+  <line class="flow" x1="240" y1="366" x2="240" y2="396" marker-end="url(#arrow)"/>
+
+  <rect class="box" x="60" y="400" width="360" height="70" rx="10"/>
+  <circle class="badge" cx="88" cy="435" r="13"/><text class="num" x="88" y="440">6</text>
+  <text class="title" x="112" y="430">Anomaly detection</text>
+  <text class="sub" x="112" y="452">Rules and thresholds, plus ML models</text>
+  <line class="flow" x1="240" y1="471" x2="240" y2="501" marker-end="url(#arrow)"/>
+
+  <rect class="soft" x="60" y="505" width="360" height="60" rx="10"/>
+  <text class="title" x="84" y="530">Alerts</text>
+  <text class="sub" x="84" y="551">Routed to the right engineering team</text>
+
+  <!-- Right: investigation path -->
+  <rect class="box" x="480" y="295" width="360" height="70" rx="10"/>
+  <circle class="badge" cx="508" cy="330" r="13"/><text class="num" x="508" y="335">4</text>
+  <text class="title" x="532" y="325">Storage</text>
+  <text class="sub" x="532" y="347">Time-series database and object storage</text>
+  <line class="flow" x1="660" y1="366" x2="660" y2="396" marker-end="url(#arrow)"/>
+
+  <rect class="ai" x="480" y="400" width="360" height="70" rx="10"/>
+  <circle class="badge-ai" cx="508" cy="435" r="13"/><text class="num" x="508" y="440">5</text>
+  <text class="title" x="532" y="430" font-size="15">Knowledge graph and vector search</text>
+  <text class="sub" x="532" y="452">Entities, relationships, reports and docs</text>
+  <line class="flow" x1="660" y1="471" x2="660" y2="501" marker-end="url(#arrow)"/>
+
+  <rect class="ai" x="480" y="505" width="360" height="60" rx="10"/>
+  <circle class="badge-ai" cx="508" cy="535" r="13"/><text class="num" x="508" y="540">5</text>
+  <text class="title" x="532" y="530">GraphRAG</text>
+  <text class="sub" x="532" y="551">Graph traversal and retrieval, then an LLM</text>
+
+  <!-- Events enrich the knowledge layer -->
+  <line x1="421" y1="435" x2="476" y2="435" stroke="#1f6feb" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-blue)"/>
+  <text x="449" y="425" fill="#1f6feb" font-size="11px" font-weight="700" text-anchor="middle">events</text>
+
+  <!-- Interface -->
+  <line class="flow" x1="240" y1="566" x2="240" y2="606" marker-end="url(#arrow)"/>
+  <line class="flow" x1="660" y1="566" x2="660" y2="606" marker-end="url(#arrow)"/>
+  <rect class="box" x="60" y="610" width="780" height="62" rx="10"/>
+  <text class="title" x="450" y="636" text-anchor="middle">Engineering investigation interface</text>
+  <text class="sub" x="450" y="657" text-anchor="middle">Dashboards, alerts, and questions answered with evidence</text>
+
+  <text class="note" x="450" y="712">The real-time path never waits on a graph query or an LLM.</text>
+</svg>
