@@ -7,10 +7,10 @@
 // The footer year was standing in for it, and drifting.
 window.BLOG_POSTS = [
         {
-            title: 'Why Did the Car Fail? How I\'d Build the AI That Answers It',
+            title: 'Making Every Vehicle Observable: How I\'d Build a Vehicle Observability Platform',
             filename: 'why-the-car-failed.html',
-            excerpt: 'A car comes back with the same fault code twice. The technician fixed the symptom. Nobody found the cause. A step by step design for an AI that assembles the evidence, and why the same engineering works for any service business.',
-            date: '2026-10-28'
+            excerpt: 'Connected vehicles generate data from dozens of computers and hundreds of sensors, and they are not always online. A step by step design for a platform that collects that data at the edge, streams it to the cloud, and turns it into decisions engineers can act on.',
+            date: '2026-11-04'
         },
         {
             title: 'The AI Answer You Can\'t Check Is Worth Nothing',

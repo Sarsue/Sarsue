@@ -1,238 +1,335 @@
-# Why Did the Car Fail? How I'd Build the AI That Answers It
+# Making Every Vehicle Observable: How I'd Build a Vehicle Observability Platform
 
-A dashboard light comes on. The car goes to a dealer. A technician plugs in a scanner, reads a fault code, and replaces a part.
+Imagine a car company managing millions of connected vehicles. Each vehicle contains dozens of computers, hundreds of sensors, and multiple software systems working together to keep it running.
 
-Two weeks later, the same car is back with the same code.
+These systems continuously generate data. They report everything from engine performance and battery temperature to braking behaviour, camera detections, network connectivity, and software errors.
 
-The technician fixed the symptom. Nobody found the cause.
+The challenge is that this information is scattered across different vehicle components. When a vehicle develops a problem, engineers need a way to understand what happened, where it happened, and why.
 
-Now multiply that by a few hundred thousand vehicles. Is the failure tied to a firmware release? A batch of parts from one supplier? A manufacturing process at one plant? Or are these unrelated incidents that happen to produce the same code?
+This is where vehicle observability comes in.
 
-Each possibility leads to a different engineering decision. Replace more parts, and you increase warranty costs. Roll back firmware, and you may disrupt an entire fleet. Change a manufacturing process, and you may fix a problem that was never there.
+A vehicle observability platform provides a central way to monitor the health, performance, and behaviour of vehicles across an entire fleet. It collects data from vehicles, processes it, detects unusual patterns, and makes the information available to engineers and fleet operators.
 
-**The hard part isn't getting AI to read a fault code. It's getting the system to assemble enough evidence to explain why the fault occurred.**
+Think of it as Datadog or Prometheus, but designed for vehicles. Instead of monitoring servers and applications, we are monitoring the computers, sensors, software, and physical systems inside a car.
 
-I'd build a platform that connects the data manufacturers already have, investigates recurring failures, and gives engineers a traceable explanation they can validate.
+However, building this platform introduces some interesting engineering challenges. Unlike a traditional cloud application, a vehicle is not always connected to the internet. It has limited computing resources, generates enormous amounts of data, and operates in an environment where reliability and safety matter.
 
-Here's how I'd approach it.
+Let's explore how we would design such a system.
 
-## First, define the decision
+## 1. Understanding the Data: What Are We Actually Monitoring?
 
-Before choosing a model or a database, I'd define what the system needs to help someone decide.
+Before designing the architecture, we need to understand what information a vehicle produces.
 
-A technician needs to know what to inspect next. A reliability engineer needs to know whether failures share a common cause. A manufacturing engineer needs to know whether a supplier batch or production change is responsible. A software engineer needs to know whether a firmware release introduced a regression.
+A modern vehicle is essentially a distributed computing system on wheels. It contains multiple Electronic Control Units (ECUs), each responsible for managing a particular function.
 
-These are related questions, but they aren't interchangeable.
+For example, one ECU might manage the engine, another the braking system, and another the battery management system. These computers communicate over internal networks such as the Controller Area Network (CAN bus) and Automotive Ethernet.
 
-I'd start with a bounded use case: investigate recurring instances of a particular diagnostic trouble code and identify patterns associated with confirmed failures.
+Our platform needs to observe three broad categories of information.
 
-I'd measure success using more than whether the AI produces a plausible explanation:
+### A. Vehicle and Sensor Telemetry
 
-- Does it identify known failure patterns in historical cases?
-- Does it retrieve the evidence that supports or contradicts a hypothesis?
-- How often does it flag an incorrect root cause?
-- Does it reduce the time engineers spend investigating a case?
-- Can an engineer reproduce the reasoning and verify the conclusion?
+This is the data coming directly from the vehicle's physical components.
 
-That last requirement matters. A confident explanation isn't necessarily a correct diagnosis.
+Examples include:
 
-![The evidence pipeline: evidence sources feed data quality and entity resolution, then a bounded investigation workflow, evidence-backed findings, engineer review, and an auditable case record that guides future investigations](images/evidence-pipeline.svg)
+- Engine speed and temperature.
+- Wheel speed and steering angle.
+- Brake pressure and acceleration.
+- Battery voltage, current, and temperature.
+- Battery State of Charge (SoC) and State of Health (SoH).
 
-## Step 1: Make the data agree without destroying its meaning
+Consider an electric vehicle. Its battery contains hundreds of cells, and each cell has its own operating characteristics.
 
-A modern vehicle produces telemetry from multiple electronic control units, diagnostic trouble codes, and diagnostic-session records. Around the vehicle sits another layer of information: dealer service records, manufacturing data, software release history, supplier records, service bulletins, and engineering specifications.
+If one cell begins behaving differently from the others, that could indicate degradation or another developing problem.
 
-The problem isn't simply that the data lives in different systems. Those systems often describe the same thing differently.
+By collecting and analysing this information over time, engineers can identify unusual behaviour before it develops into a more serious issue.
 
-One source calls a measurement engine coolant temperature. Another calls it ECT. One stores Fahrenheit; another stores Celsius. One timestamps an event in UTC; another records local time. A service record might identify a replaced component without preserving the supplier batch that produced it.
+There is also an interesting technical challenge here. Data transmitted over a CAN bus arrives as compact binary messages. Engineers use something called a DBC file to understand how to interpret those messages and decode their raw bytes into meaningful values such as speed or temperature.
 
-I'd establish a canonical data contract for each important signal and entity.
+Our platform must therefore be capable of processing high volumes of binary telemetry and turning it into structured, useful information.
 
-For every telemetry reading, I'd preserve the original value and source alongside the normalized value, unit, timestamp, vehicle identifier, control unit, firmware version, and data-quality status. I'd also track the schema version and the transformation that produced the normalized record.
+### B. AI and Autonomous Driving Telemetry
 
-Where appropriate, I'd use an existing automotive signal vocabulary, such as the Vehicle Signal Specification, rather than inventing a new one.
+Modern vehicles increasingly rely on machine learning models to interpret their surroundings and make driving-related predictions.
 
-Normalization should not mean silently rewriting history. If a source changes its definition, the system needs to know which interpretation applied at the time of the failure.
+These models process information from cameras, radar, LiDAR, and other sensors.
 
-This is also where I'd enforce data-quality checks. Invalid units, missing timestamps, duplicated events, and impossible values should be quarantined or explicitly marked, not quietly passed downstream.
+But monitoring the physical vehicle is only part of the problem. We also need to understand how well the AI models running inside it are performing.
 
-I've seen what happens when this layer fails. In one of my document pipelines, a fault-code table was split during extraction. The codes ended up in one chunk and their meanings in another. The model interpreted the retrieved text correctly and still produced the wrong answer because the relationship had already been lost.
+For example, imagine a vehicle's object detection model identifies a pedestrian, another vehicle, or an obstacle.
 
-**You can't reason your way out of corrupted context.**
+Our platform might collect:
 
-## Step 2: Give each kind of data the right home
+- Model predictions and confidence scores.
+- Object detection bounding boxes.
+- Model inference latency.
+- Changes in model confidence.
+- Differences between predicted and actual vehicle behaviour.
 
-I'd resist the temptation to put everything into one database because the AI needs to search across it.
+Why does this matter?
 
-The data has different access patterns, and the architecture should reflect that.
+Imagine a vehicle unexpectedly applies its brakes because its perception system incorrectly identifies a shadow as an obstacle.
 
-- **Telemetry:** a time-series or analytical store optimized for time-bounded queries across large volumes of readings.
-- **Documents:** a search index for manuals, engineering specifications, service bulletins, and repair procedures, with page-level citations.
-- **Relationships:** a graph or relational model connecting vehicles, components, firmware versions, manufacturing plants, supplier batches, and reported failures.
-- **Confirmed outcomes:** a structured case record containing the diagnosis, supporting evidence, reviewer, validation status, and any subsequent correction.
+Engineers need more than a notification that the vehicle braked unexpectedly. They need to understand what the AI model saw, what it predicted, and what the vehicle actually did.
 
-The graph is useful because the question is inherently relational.
+This is where observability becomes particularly valuable.
 
-This vehicle used this component. The component came from this batch. The vehicle ran this firmware. Several vehicles built at the same plant reported the same fault after a particular release.
+The platform can capture relevant information surrounding the event, including model predictions and selected sensor data. Engineers can then investigate the incident and potentially use the information to improve future models.
 
-But I'd make the choice of graph technology conditional on the workload. A relational database with well-designed indexes and joins may be sufficient initially. I'd introduce a dedicated graph database when the relationship queries and traversal patterns justify its operational cost.
+This is sometimes supported by a technique called shadow-mode monitoring, where a model runs alongside the active system so engineers can evaluate its predictions without allowing those predictions to control the vehicle.
 
-The important decision is not which database is fashionable. It's how to represent the relationships without making every investigation an expensive cross-system scan.
+### C. Vehicle and Infrastructure Health
 
-## Step 3: Turn an engineering question into a bounded investigation
+The third category concerns the health of the computers and software systems inside the vehicle.
 
-Suppose an engineer asks:
+Remember, each vehicle contains multiple computing units running operating systems and applications.
 
-"Why are vehicles running firmware 3.2, built at Plant A, repeatedly reporting this fault?"
+We may want to monitor:
 
-I'd translate that question into a structured investigation.
+- CPU and memory utilization.
+- Operating system errors.
+- Application crashes.
+- Network connectivity.
+- Software performance.
+- Device temperature and thermal throttling.
+- GPS and cellular signal strength.
 
-First, resolve the relevant identifiers and constraints. Which fault code? Which firmware versions? What date range? Which plant? Are we investigating all affected vehicles or a particular subset?
+For example, suppose an infotainment application gradually consumes more memory over several days.
 
-Next, use indexed relationship queries to identify the relevant vehicles and components. Then query the telemetry store for the signals and time windows that matter.
+Without monitoring, engineers might only discover the problem when the application crashes.
 
-The graph doesn't need billions of telemetry readings copied into it. It needs the relationships that let us identify the right vehicles, components, and events.
+With observability, they can identify the increasing memory consumption and investigate the issue before it affects the driver.
 
-The telemetry store then retrieves the actual measurements.
+Together, these three categories give us a much more complete picture of vehicle health: the physical components, the AI systems, and the software infrastructure.
 
-I'd also establish a common time window around each failure. Measurements from hours before a fault may be more useful than readings collected after a technician has already replaced the component.
+## 2. The Biggest Challenge: Vehicles Are Not Always Connected
 
-Finally, I'd retrieve the relevant repair records, service bulletins, and engineering specifications.
+One of the most important differences between vehicle observability and traditional cloud observability is connectivity.
 
-The result is a bounded evidence package, not an unrestricted dump of everything the manufacturer knows.
+A server in a cloud data centre usually has a reliable network connection. A vehicle does not.
 
-That distinction matters for performance, cost, access control, and the quality of the model's reasoning.
+It might drive through a tunnel, travel through a rural area with poor cellular coverage, or remain parked in an underground garage.
 
-## Step 4: Find the unusual cases without hiding the normal ones
+If our platform depends on a continuous connection to the cloud, we will lose important information whenever connectivity disappears.
 
-You don't want an AI agent examining every reading from every vehicle. Much of that data is repetitive, and the cost of investigating it individually would be prohibitive.
+We therefore need to design the system around the assumption that vehicles will frequently disconnect.
 
-I'd use deterministic filters, statistical baselines, and anomaly detection to narrow the search.
+### Edge Computing and Local Data Buffering
 
-A filter might identify vehicles whose temperature readings deviated from their expected operating range before the fault. Another might flag a sudden increase in failures after a firmware release.
+Instead of sending every piece of information directly to the cloud, we introduce an edge component inside the vehicle.
 
-But there's a trap here: **the filter can become a second source of failure.**
+This component collects telemetry from the vehicle's internal networks, processes the information locally, and temporarily stores it.
 
-If the filtering stage misses an early warning signal, the agent never gets the opportunity to investigate it. A clean-looking downstream system can conceal a serious upstream blind spot.
+When connectivity is available, it forwards the relevant information to our cloud platform.
 
-I'd therefore maintain three paths:
+When connectivity disappears, it continues collecting and buffering data locally.
 
-1. **Suspected anomalies:** cases selected for detailed investigation.
-2. **Normal comparison data:** a representative sample of vehicles without the fault, matched as closely as practical by operating conditions and other relevant factors.
-3. **Coverage monitoring:** a sample of cases outside the filter's selected set, used to measure how often the filter misses known failures.
+Once the connection is restored, it uploads the stored information.
 
-The normal comparison is important because a measurement isn't suspicious simply because it's large or unusual in isolation. It needs context.
+This is called store-and-forward processing.
 
-The coverage sample is equally important because a detector that catches every obvious anomaly but misses an emerging failure pattern isn't doing its job.
+We also need to prioritize the data being uploaded.
 
-I'd tune the filtering threshold against historical incidents and the relative costs of false positives and false negatives. I'd also monitor for changes in the underlying data distribution.
+For example, a critical battery temperature anomaly should take priority over routine infotainment performance statistics.
 
-## Step 5: Let the agent investigate, not invent the answer
+The system must also handle duplicate messages, maintain timestamps, and preserve the order of events where necessary.
 
-Now the agent has a specific job: investigate a suspected failure using controlled access to the evidence.
+### Managing Bandwidth and Data Costs
 
-I'd give it a small set of tools:
+Another challenge is the sheer volume of information generated by vehicles.
 
-- Query relationships among vehicles, components, firmware, and production batches.
-- Retrieve telemetry summaries and relevant time windows.
-- Search engineering documents and service records.
-- Compare affected vehicles with appropriate controls.
-- Submit a structured diagnosis with supporting evidence.
+Imagine monitoring one million vehicles. If every vehicle continuously uploaded raw sensor data, camera footage, and diagnostic logs, the bandwidth and storage costs would become enormous.
 
-The agent shouldn't have unrestricted access to every data source or an open-ended mandate to keep searching. Each tool should have explicit inputs, bounded results, authorization checks, and execution limits.
+We need to be selective about what we transmit.
 
-Its output should distinguish three things: what the evidence establishes, what the evidence suggests, and what remains unknown.
+Under normal operating conditions, the vehicle might upload summarized telemetry periodically.
 
-For example, imagine failures increased shortly after firmware 3.2 was deployed. That is a useful lead, but it isn't proof that firmware 3.2 caused the failures. The rollout may have coincided with a supplier change, seasonal conditions, or a different operating pattern.
+For example, instead of continuously uploading every individual sensor reading, it could send one-second averages or periodic health summaries.
 
-I'd have the agent compare affected and unaffected vehicles, examine timing, look for plausible mechanisms, and actively search for evidence that contradicts its leading hypothesis.
+However, when the system detects an unusual event, it can temporarily increase the level of detail.
 
-A useful result might be:
+It might capture higher-frequency sensor readings and selected camera or LiDAR data surrounding the event.
 
-"Firmware 3.2 is associated with an increase in this fault code among vehicles using component revision B. The increase is concentrated in vehicles exposed to a particular operating condition. The available evidence supports further investigation, but does not yet establish causation."
+This approach allows us to preserve valuable information without continuously transmitting enormous amounts of data.
 
-That is more valuable than an unsupported declaration that firmware 3.2 is defective.
+The underlying principle is simple: collect broadly, transmit intelligently, and capture deeply when something interesting happens.
 
-The agent should return the relevant vehicle cohorts, time windows, measurements, document citations, competing explanations, and unresolved questions. Engineers should be able to reproduce the important queries and inspect the underlying evidence.
+## 3. Who Actually Uses the Platform?
 
-**The goal isn't to make the AI sound certain. It's to make the investigation easier to verify.**
+Building an observability platform is not just about collecting data. We must also understand who needs that information and what they intend to do with it.
 
-## Step 6: Turn confirmed diagnoses into reusable knowledge
+Different engineering teams have different responsibilities, and they will interact with the platform in different ways.
 
-When an engineer confirms a root cause, I'd store the result as a structured diagnostic case.
+### Battery and Powertrain Engineers
 
-That record would include the hypothesis, affected population, supporting and contradictory evidence, reviewer, confirmation date, and validation status.
+These engineers care about the physical health and performance of the vehicle.
 
-Where appropriate, I'd then update the relationship model so future investigations can discover the confirmed case.
+They want to understand battery degradation, temperature variations, engine performance, and component failures.
 
-But I wouldn't automatically turn every agent-generated conclusion into a permanent fact.
+For example, an engineer might want to identify electric vehicles whose battery cells are showing unusual voltage differences during fast charging.
 
-A diagnosis might later be overturned. Two failures may look similar but have different causes. A conclusion that applies to one firmware version may not apply to the next.
+The platform could analyse battery telemetry across thousands of vehicles, identify unusual patterns, and flag vehicles for further investigation.
 
-I'd preserve the distinction between a suspected relationship, an engineer-confirmed diagnosis, and a conclusion supported by subsequent fleet-level evidence. Corrections should supersede earlier conclusions without erasing the audit trail.
+The objective is to identify developing problems before they result in unexpected breakdowns or expensive repairs.
 
-Over time, this gives engineering teams something more useful than a collection of chatbot conversations: a growing, searchable body of validated failure investigations.
+### ADAS and AI Engineers
 
-The feedback loop also creates an opportunity to improve the system itself. Confirmed cases can become evaluation examples, helping measure whether changes to retrieval, filtering, or model behavior improve diagnosis quality.
+These engineers are responsible for the machine learning models that support advanced driver assistance systems.
 
-## Step 7: Monitor the diagnosis platform as carefully as the vehicles
+They want to understand how models perform in real-world conditions.
 
-A system that diagnoses failures needs its own observability.
+For example, imagine a software update introduces a regression in an object detection model.
 
-I'd trace an investigation from the original question through relationship queries, telemetry retrieval, document search, agent decisions, and final review.
+The model begins performing poorly under certain lighting or weather conditions.
 
-I'd measure:
+Engineers can use the platform to identify when model confidence drops, investigate the surrounding sensor data, and compare model performance across software versions.
 
-- Investigation latency and cost.
-- Retrieval failures and missing evidence.
-- Filter recall against known incidents.
-- Diagnosis quality against independently confirmed outcomes.
-- Unsupported conclusions and incorrect citations.
-- Reviewer corrections and unresolved cases.
+This helps them understand whether a problem is isolated to particular vehicles, environments, or model releases.
 
-I'd also test the system against historical incidents where the answer is already known. Those evaluations should include difficult cases, not just the examples the system handles well.
+### Fleet Operators
 
-When a new model or retrieval strategy is introduced, I'd compare it against the existing version before deployment. A change that produces more convincing explanations but retrieves less relevant evidence is a regression.
+Fleet operators have a different objective: keeping vehicles operational while minimizing costs.
 
-Production monitoring matters too. An increase in missing telemetry, a new firmware version, or a change in service-record formats can undermine diagnosis even when the model itself hasn't changed.
+Imagine a company operating hundreds of commercial delivery vans.
 
-The platform needs to distinguish a model problem from a data problem, a retrieval problem, and a genuine change in vehicle behavior.
+They want to know which vehicles require maintenance, which are experiencing unusual fuel consumption, and which are likely to experience downtime.
 
-## The difficult part isn't the model
+Rather than inspecting individual sensor readings, they need dashboards showing fleet-wide health scores, maintenance alerts, vehicle locations, and operational trends.
 
-The architecture above has a deliberate separation of responsibilities.
+For example, the platform might identify a van showing signs of increasing transmission wear and recommend that it be inspected before its next scheduled route.
 
-The data layer preserves meaning and provenance. The query layer narrows the investigation. The filters identify cases worth examining. The agent gathers and evaluates evidence. Engineers validate the conclusion. The feedback loop preserves what the organization learns.
+The goal is to maximize vehicle uptime and reduce the total cost of ownership.
 
-Each stage can fail, and each needs a way to detect that failure.
+### Vehicle Cybersecurity Teams
 
-I'd start with one fault family, a limited number of data sources, and historical cases with known outcomes. I'd establish a baseline for investigation time and diagnostic accuracy before expanding to more vehicle models, plants, and fault categories.
+Modern connected vehicles are also potential targets for cyberattacks.
 
-That approach gives us a way to prove value before paying the cost of integrating every source system and operating a fleet-wide AI platform.
+They communicate with external systems, receive software updates, and expose diagnostic interfaces.
 
-It also makes the architecture easier to evolve. If the model changes, the data contracts remain. If the graph becomes a bottleneck, the relationship layer can change. If the anomaly detector misses an emerging failure, the evaluation process should expose it.
+Security engineers need visibility into unusual network activity and unexpected commands.
 
-The system is built around the investigation, not around a particular model or database.
+For example, the platform might detect an unusual pattern of diagnostic messages being sent to a vehicle through its connected telematics system.
 
-## Why this matters if you don't build cars
+It could generate an alert for the security team to investigate.
 
-I've seen the same pattern in another industry.
+The platform therefore becomes more than a performance monitoring system. It also provides visibility into the security posture of the vehicle fleet.
 
-In Winnipeg, I worked on a system that put the right page of a repair manual in front of aircraft maintenance technicians. The problem wasn't a lack of documentation. It was getting the right information to the right person at the point of work.
+## 4. Designing the Architecture
 
-The same challenge appears in an HVAC company, an equipment dealer, or a property management business.
+Now that we understand the data, the constraints, and the people using the system, we can design the architecture.
 
-Service history lives in one system. Procedures live in documents. Customer records live somewhere else. Experienced employees know how the pieces fit together, but that knowledge is difficult to retrieve consistently.
+At a high level, the architecture consists of five major stages.
 
-The scale changes. The engineering problem is familiar.
+**1. Data Collection at the Vehicle Edge**
 
-1. Establish a reliable data foundation.
-2. Connect information without losing its meaning.
-3. Retrieve the evidence relevant to a specific decision.
-4. Use AI to investigate, with clear boundaries and traceable reasoning.
-5. Keep human confirmation separate from model-generated hypotheses.
-6. Measure outcomes and feed validated knowledge back into the system.
+We begin with an edge collector running inside the vehicle.
 
-The document-and-knowledge layer of this is what I built [SyntextAI](https://www.syntextai.com) to address: answers grounded in your own documents, with page-level citations so people can check the source.
+It receives information from the vehicle's internal networks, including CAN bus messages, Automotive Ethernet, operating system logs, and AI model telemetry.
 
-If your team keeps solving the same problem twice, [let's talk](https://osas-inc.com/#contact). Thirty minutes. We'll look at where the information lives, how the work gets done, and where a reliable AI system could make a difference.
+The collector decodes binary messages, adds timestamps and metadata, and converts the information into a structured format.
+
+We could use Protocol Buffers (Protobuf) to serialize the data efficiently before transmission.
+
+The edge component also maintains a local buffer so information is not lost when connectivity disappears.
+
+**2. Cloud Ingestion**
+
+When the vehicle has network connectivity, the edge collector sends telemetry to our cloud platform.
+
+A messaging protocol such as MQTT is a good fit because it is lightweight and designed for communication between constrained devices and cloud services.
+
+We could use an MQTT broker such as EMQX to receive messages from thousands or millions of connected vehicles.
+
+For a larger event-processing architecture, Kafka could serve as a durable streaming backbone behind the ingestion layer.
+
+The important consideration is that our ingestion infrastructure must handle intermittent connections, large numbers of devices, and unpredictable traffic bursts.
+
+**3. Real-Time Stream Processing**
+
+Once telemetry enters the cloud, we need to process it.
+
+Apache Flink is a suitable option for this because it supports continuous stream processing and stateful computations.
+
+For example, rather than examining a single battery temperature reading in isolation, we can calculate rolling averages, detect unusual trends, and compare readings across time windows.
+
+The processing layer can also correlate information from different sources.
+
+A sudden drop in model confidence combined with unexpected braking behaviour may be more interesting than either event individually.
+
+When predefined conditions or anomaly detectors identify unusual behaviour, the platform can generate alerts for the appropriate engineering team.
+
+**4. Storage and Historical Analysis**
+
+Not all data needs to be stored in the same way.
+
+Different types of information have different access patterns.
+
+We can use a time-series database such as TimescaleDB or InfluxDB for structured telemetry.
+
+This allows engineers to query information such as battery temperature over time, CPU utilization, and wheel speed.
+
+For large files such as selected camera footage, LiDAR snapshots, and diagnostic bundles, we can use object storage such as Amazon S3 or MinIO.
+
+This separation allows us to efficiently query numerical telemetry while retaining larger data artifacts for deeper investigations.
+
+**5. Anomaly Detection and Analytics**
+
+Finally, we introduce an analytics layer that helps identify unusual patterns.
+
+We could build Python-based machine learning services that analyse telemetry and generate anomaly scores.
+
+For example, an Isolation Forest could identify unusual combinations of battery temperature, voltage, and current.
+
+More advanced approaches could use autoencoders to learn normal operating patterns and identify deviations.
+
+However, not every alert needs machine learning.
+
+Some conditions are better handled using straightforward rules and thresholds.
+
+For example, if a component exceeds a known operating temperature limit, we do not need a machine learning model to tell us that it requires attention.
+
+The objective is to combine deterministic rules with machine learning where each approach makes sense.
+
+## 5. Bringing It All Together
+
+Let's walk through an example.
+
+Imagine a fleet of electric delivery vehicles operating across Canada.
+
+One vehicle begins showing unusual battery behaviour during fast charging.
+
+Its edge collector observes changes in cell voltage and temperature.
+
+The local processing component recognizes that the readings are outside the vehicle's expected operating pattern.
+
+It prioritizes the relevant telemetry and sends it to the cloud when connectivity is available.
+
+The ingestion layer receives the messages, and the stream-processing engine evaluates them against historical patterns and predefined thresholds.
+
+An anomaly detection service identifies an unusual battery signature.
+
+The platform stores the relevant telemetry and generates an alert.
+
+A battery engineer opens the dashboard, examines the voltage and temperature trends, and compares the vehicle against similar vehicles in the fleet.
+
+The engineer now has enough information to investigate the problem and determine whether maintenance is required.
+
+What previously might have required a driver to report a problem and a technician to discover it during an inspection can now be identified much earlier.
+
+That is the real value of vehicle observability.
+
+## Conclusion
+
+Building a vehicle observability platform is ultimately about giving an organization the ability to understand what is happening across its entire vehicle fleet.
+
+It requires combining distributed systems, edge computing, streaming data pipelines, time-series storage, machine learning, and real-time analytics.
+
+But the architecture is only part of the problem.
+
+We must also understand the people using the platform, the decisions they need to make, and the operational constraints under which the system must function.
+
+The most important design principle is that a vehicle observability platform cannot simply be a cloud dashboard that receives sensor data. It must be an intelligent, distributed system that collects information at the edge, operates through intermittent connectivity, manages data efficiently, and turns millions of individual signals into actionable insights.
+
+Ultimately, the goal is not to collect more vehicle data.
+
+It is to make that data useful enough to improve vehicle reliability, engineering decisions, safety investigations, and fleet operations.
