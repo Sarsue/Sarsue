@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 627" width="1200" height="627" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0f1f3d"/>
+    </marker>
+    <style>
+      .box { fill: #ffffff; stroke: #c9d4e5; stroke-width: 2; }
+      .ai { fill: #eef4fe; stroke: #1f6feb; stroke-width: 2; }
+      .lbl { fill: #0f1f3d; font-size: 21px; font-weight: 700; text-anchor: middle; }
+      .path { fill: #5b6475; font-size: 15px; font-weight: 700; letter-spacing: 0.08em; text-anchor: middle; }
+      .flow { stroke: #0f1f3d; stroke-width: 2.5; fill: none; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="627" fill="#ffffff"/>
+  <rect x="0" y="0" width="12" height="627" fill="#1f6feb"/>
+
+  <!-- Left: title -->
+  <text x="70" y="150" fill="#1f6feb" font-size="22" font-weight="700" letter-spacing="0.12em">HOW I'D BUILD IT</text>
+  <text x="70" y="235" fill="#0f1f3d" font-size="58" font-weight="800">A Vehicle</text>
+  <text x="70" y="305" fill="#0f1f3d" font-size="58" font-weight="800">Observability</text>
+  <text x="70" y="375" fill="#0f1f3d" font-size="58" font-weight="800">Platform</text>
+  <text x="70" y="438" fill="#5b6475" font-size="24">From the buffer inside the car</text>
+  <text x="70" y="472" fill="#5b6475" font-size="24">to knowledge graphs and GraphRAG.</text>
+  <text x="70" y="560" fill="#0f1f3d" font-size="22" font-weight="700">osas-inc.com</text>
+
+  <!-- Right: two paths -->
+  <rect class="box" x="720" y="70" width="400" height="66" rx="12"/>
+  <text class="lbl" x="920" y="111">Vehicle edge buffer</text>
+  <line class="flow" x1="920" y1="137" x2="920" y2="170" marker-end="url(#arrow)"/>
+
+  <rect class="box" x="720" y="174" width="400" height="66" rx="12"/>
+  <text class="lbl" x="920" y="215">Ingestion</text>
+  <line class="flow" x1="860" y1="241" x2="822" y2="300" marker-end="url(#arrow)"/>
+  <line class="flow" x1="980" y1="241" x2="1018" y2="300" marker-end="url(#arrow)"/>
+
+  <text class="path" x="812" y="272" text-anchor="end" style="text-anchor: end">REAL-TIME</text>
+  <text class="path" x="1030" y="272" style="text-anchor: start">INVESTIGATION</text>
+
+  <rect class="box" x="720" y="306" width="190" height="66" rx="12"/>
+  <text class="lbl" x="815" y="347">Streaming</text>
+  <rect class="ai" x="930" y="306" width="190" height="66" rx="12"/>
+  <text class="lbl" x="1025" y="347">Knowledge graph</text>
+  <line class="flow" x1="815" y1="373" x2="815" y2="406" marker-end="url(#arrow)"/>
+  <line class="flow" x1="1025" y1="373" x2="1025" y2="406" marker-end="url(#arrow)"/>
+
+  <rect class="box" x="720" y="410" width="190" height="66" rx="12"/>
+  <text class="lbl" x="815" y="451">Alerts</text>
+  <rect class="ai" x="930" y="410" width="190" height="66" rx="12"/>
+  <text class="lbl" x="1025" y="451">GraphRAG</text>
+
+  <text x="920" y="540" fill="#5b6475" font-size="18" font-style="italic" text-anchor="middle">The real-time path never waits on an LLM.</text>
+</svg>

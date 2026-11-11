@@ -1,44 +1,40 @@
 # How I'd Build It: A Vehicle Observability Platform
 
-## Making Every Vehicle Observable
+*How I'd Build It is a series of practical engineering case studies. Each one takes a real problem and designs the system I would build for it. By Osas Emmanuel Igbinedion.*
 
-Imagine a car company managing millions of connected vehicles. Each vehicle contains dozens of computers, hundreds of sensors, and multiple software systems working together to keep it running.
+## Why Did the Car Fail?
 
-These systems continuously generate data. They report everything from engine performance and battery temperature to braking behaviour, camera detections, network connectivity, and software errors.
+Imagine a car company managing millions of connected vehicles. Each vehicle contains dozens of computers, hundreds of sensors, and several software systems working together to keep it running.
 
-The challenge is that this information is scattered across different vehicle components. When a vehicle develops a problem, engineers need a way to understand what happened, where it happened, and why.
+All of them generate data. Engine performance and battery temperature. Braking behaviour and camera detections. Network connectivity and software errors.
 
-This is where vehicle observability comes in.
+That data is scattered across different parts of the vehicle. When a vehicle develops a problem, engineers need to know what happened, where it happened, and why. They also need to know whether it is one vehicle or the start of something across the fleet.
 
-A vehicle observability platform provides a central way to monitor the health, performance, and behaviour of vehicles across an entire fleet. It collects information from vehicles, processes it, detects unusual patterns, and makes the information available to engineers and fleet operators.
+Monitoring tells you something is wrong. Observability helps you find out why, using the evidence the system already produces. That is what this platform is for.
 
-Think of it as Datadog or Prometheus, but designed for vehicles. Instead of monitoring servers and applications, we are monitoring the computers, sensors, software, and physical systems inside a car.
+Think of it as Datadog or Prometheus, built for vehicles. Instead of servers and applications, it watches the computers, sensors, software, and physical systems inside a car.
 
-However, building this platform introduces some interesting engineering challenges. Unlike a traditional cloud application, a vehicle is not always connected to the internet. It has limited computing resources, generates enormous amounts of data, and operates in an environment where reliability and safety matter.
+A vehicle is a harder thing to watch than a server. It is not always connected. It has limited computing power. It generates enormous amounts of data. And it operates where reliability and safety matter.
 
-Furthermore, collecting and displaying telemetry is only part of the problem. Engineers also need to understand relationships between vehicle components, software versions, diagnostic events, and historical incidents.
+Collecting and displaying telemetry is also only half the job. Engineers need to understand how components, software versions, diagnostic events, and past incidents relate to one another. That is where knowledge graphs and GraphRAG come in.
 
-This is where technologies such as knowledge graphs and GraphRAG become particularly interesting.
-
-Let's explore how we would design such a system.
+Here is how I would design it.
 
 ## 1. Understanding the Data: What Are We Actually Monitoring?
 
-Before designing the architecture, we need to understand what information a vehicle produces.
+Before designing anything, we need to know what a vehicle produces.
 
-A modern vehicle is essentially a distributed computing system on wheels. It contains multiple Electronic Control Units (ECUs), each responsible for managing a particular function.
+A modern vehicle is a distributed computing system on wheels. It contains many Electronic Control Units (ECUs), each responsible for one function.
 
-For example, one ECU might manage the engine, another the braking system, and another the battery management system. These computers communicate over internal networks such as the Controller Area Network (CAN bus) and Automotive Ethernet.
+One ECU manages the engine. Another manages the brakes. Another manages the battery. They talk to each other over internal networks such as the Controller Area Network (CAN bus) and Automotive Ethernet.
 
 ![Inside a connected vehicle: ADAS cameras, the central computer, infotainment and the telematics unit share Automotive Ethernet; battery management, motor control, brakes and body systems share the CAN bus; a central gateway connects the two, and the telematics unit links to the cloud over cellular](images/vehicle-network.svg)
 
-Our platform needs to observe three broad categories of information.
+The platform needs to observe three kinds of information.
 
 ### A. Vehicle and Sensor Telemetry
 
-This is the data coming directly from the vehicle's physical components.
-
-Examples include:
+This is the data coming directly from the vehicle's physical components:
 
 - Engine speed and temperature.
 - Wheel speed and steering angle.
@@ -46,27 +42,21 @@ Examples include:
 - Battery voltage, current, and temperature.
 - Battery State of Charge (SoC) and State of Health (SoH).
 
-Consider an electric vehicle. Its battery contains hundreds of cells, and each cell has its own operating characteristics.
+Consider an electric vehicle. Its battery contains hundreds of cells, and each cell behaves slightly differently.
 
-If one cell begins behaving differently from the others, that could indicate degradation or another developing problem.
+If one cell starts drifting away from the others, that can be the first sign of degradation. Watching that data over time lets engineers catch the drift before it becomes a breakdown.
 
-By collecting and analysing this information over time, engineers can identify unusual behaviour before it develops into a more serious issue.
+There is a practical challenge here. Data on a CAN bus arrives as compact binary messages. Engineers use a file called a DBC to decode those raw bytes into meaningful values such as speed or temperature.
 
-There is also an interesting technical challenge here. Data transmitted over a CAN bus arrives as compact binary messages. Engineers use something called a DBC file to understand how to interpret those messages and decode their raw bytes into meaningful values such as speed or temperature.
-
-Our platform must therefore be capable of processing high volumes of binary telemetry and turning it into structured, useful information.
+So the platform has to process high volumes of binary telemetry and turn it into structured information.
 
 ### B. AI and Autonomous Driving Telemetry
 
-Modern vehicles increasingly rely on machine learning models to interpret their surroundings and make driving-related predictions.
+Modern vehicles rely on machine learning models to interpret their surroundings. These models process data from cameras, radar, LiDAR, and other sensors.
 
-These models process information from cameras, radar, LiDAR, and other sensors.
+Watching the physical vehicle is not enough. We also need to know how well the models inside it are performing.
 
-But monitoring the physical vehicle is only part of the problem. We also need to understand how well the AI models running inside it are performing.
-
-For example, a vehicle's object detection model might identify a pedestrian, another vehicle, or an obstacle.
-
-Our platform might collect:
+The platform might collect:
 
 - Model predictions and confidence scores.
 - Object detection bounding boxes.
@@ -76,383 +66,294 @@ Our platform might collect:
 
 Why does this matter?
 
-Imagine a vehicle unexpectedly applies its brakes because its perception system incorrectly identifies a shadow as an obstacle.
+Imagine a vehicle brakes suddenly because its perception system mistakes a shadow for an obstacle.
 
-Engineers need more than a notification that the vehicle braked unexpectedly. They need to understand what the AI model saw, what it predicted, and what the vehicle actually did.
+Engineers need more than an alert that the vehicle braked. They need to know what the model saw, what it predicted, and what the vehicle actually did.
 
-This is where observability becomes particularly valuable.
+The platform can capture the evidence around the event, including the model's predictions and selected sensor data. Engineers can investigate the incident and use what they find to improve future models.
 
-The platform can capture relevant information surrounding the event, including model predictions and selected sensor data. Engineers can then investigate the incident and potentially use the information to improve future models.
-
-This is sometimes supported by a technique called shadow-mode monitoring, where a model runs alongside the active system so engineers can evaluate its predictions without allowing those predictions to control the vehicle.
+One supporting technique is shadow-mode monitoring. A new model runs alongside the active one, so engineers can evaluate its predictions without letting it control the vehicle.
 
 ### C. Vehicle and Infrastructure Health
 
-The third category concerns the health of the computers and software systems inside the vehicle.
+The third category is the health of the computers and software inside the vehicle. Each vehicle runs several operating systems and applications.
 
-Remember, each vehicle contains multiple computing units running operating systems and applications.
+We want to watch:
 
-We may want to monitor:
-
-- CPU and memory utilization.
+- CPU and memory use.
 - Operating system errors.
 - Application crashes.
 - Network connectivity.
-- Software performance.
 - Device temperature and thermal throttling.
 - GPS and cellular signal strength.
 
-For example, suppose an infotainment application gradually consumes more memory over several days.
+Suppose an infotainment application slowly uses more memory over several days.
 
-Without monitoring, engineers might only discover the problem when the application crashes.
+Without monitoring, engineers find out when it crashes. With observability, they see the climb and fix it before the driver notices.
 
-With observability, they can identify the increasing memory consumption and investigate the issue before it affects the driver.
-
-Together, these three categories give us a complete picture of vehicle health: the physical components, the AI systems, and the software infrastructure.
+Together, these three categories give a complete picture: the physical components, the AI systems, and the software they run on.
 
 ## 2. The Biggest Challenge: Vehicles Are Not Always Connected
 
-One of the most important differences between vehicle observability and traditional cloud observability is connectivity.
+This is the biggest difference between watching vehicles and watching servers.
 
-A server in a cloud data centre usually has a reliable network connection. A vehicle does not.
+A server in a data centre has a reliable network connection. A vehicle does not.
 
-It might drive through a tunnel, travel through a rural area with poor cellular coverage, or remain parked in an underground garage.
+It drives through tunnels. It crosses rural areas with poor coverage. It sits in underground garages.
 
-If our platform depends on a continuous connection to the cloud, we will lose important information whenever connectivity disappears.
-
-We therefore need to design the system around the assumption that vehicles will frequently disconnect.
+If the platform depends on a constant connection, it loses information every time the signal drops. So the design starts from the assumption that vehicles will disconnect often.
 
 ### Edge Computing and Local Data Buffering
 
-Instead of sending every piece of information directly to the cloud, we introduce an edge component inside the vehicle.
+Instead of sending everything straight to the cloud, we put an edge component inside the vehicle.
 
-This component collects telemetry from the vehicle's internal networks, processes the information locally, and temporarily stores it.
+It collects telemetry from the vehicle's internal networks, processes it locally, and stores it temporarily.
 
-When connectivity is available, it forwards the relevant information to our cloud platform.
+When the vehicle is connected, it forwards what matters to the cloud. When the signal drops, it keeps collecting and buffering. When the signal returns, it uploads what it stored.
 
-When connectivity disappears, it continues collecting and buffering data locally.
+This is called store-and-forward.
 
-Once the connection is restored, it uploads the stored information.
+The upload also needs priorities. A critical battery temperature anomaly goes before routine infotainment statistics.
 
-This is called store-and-forward processing.
-
-We also need to prioritize the data being uploaded.
-
-For example, a critical battery temperature anomaly should take priority over routine infotainment performance statistics.
-
-The system must also handle duplicate messages, maintain timestamps, and preserve event ordering where necessary.
+And the system must handle duplicate messages, keep accurate timestamps, and preserve the order of events where it matters.
 
 ![From the vehicle to the cloud: sensors feed an edge collector and a local buffer that uploads over cellular to an MQTT broker and the cloud platform. While the vehicle has no signal the buffer fills; on reconnect, critical events upload first and duplicates are dropped](images/edge-to-cloud.svg)
 
 ### Managing Bandwidth and Data Costs
 
-Another challenge is the sheer volume of information generated by vehicles.
+Vehicles generate far more data than it makes sense to send.
 
-Imagine monitoring one million vehicles. If every vehicle continuously uploaded raw sensor data, camera footage, and diagnostic logs, the bandwidth and storage costs would become enormous.
+Picture one million vehicles continuously uploading raw sensor data, camera footage, and diagnostic logs. The bandwidth and storage bills would be enormous.
 
-We need to be selective about what we transmit.
+So we choose what to send.
 
-Under normal operating conditions, the vehicle might upload summarized telemetry periodically.
+In normal driving, the vehicle uploads summaries. One-second averages, or periodic health reports, instead of every individual reading.
 
-For example, instead of continuously uploading every individual sensor reading, it could send one-second averages or periodic health summaries.
+When something unusual happens, it raises the level of detail. It captures high-frequency sensor readings and selected camera or LiDAR data around the event.
 
-However, when the system detects an unusual event, it can temporarily increase the level of detail.
-
-It might capture higher-frequency sensor readings and selected camera or LiDAR data surrounding the event.
-
-This approach allows us to preserve valuable information without continuously transmitting enormous amounts of data.
-
-The underlying principle is simple: collect broadly, transmit intelligently, and capture deeply when something interesting happens.
+The principle is simple: collect broadly, transmit intelligently, and capture deeply when something interesting happens.
 
 ## 3. Who Actually Uses the Platform?
 
-Building an observability platform is not just about collecting data. We must also understand who needs that information and what they intend to do with it.
-
-Different engineering teams have different responsibilities, and they will interact with the platform in different ways.
+A platform like this is only as good as the decisions it supports. Different teams need different things from it.
 
 ### Battery and Powertrain Engineers
 
-These engineers care about the physical health and performance of the vehicle.
+They care about the physical health of the vehicle: battery degradation, temperature variation, and component failures.
 
-They want to understand battery degradation, temperature variations, engine performance, and component failures.
-
-For example, an engineer might want to identify electric vehicles whose battery cells are showing unusual voltage differences during fast charging.
-
-The platform could analyse battery telemetry across thousands of vehicles, identify unusual patterns, and flag vehicles for further investigation.
-
-The objective is to identify developing problems before they result in unexpected breakdowns or expensive repairs.
+An engineer might want every electric vehicle whose battery cells show unusual voltage differences during fast charging. The platform scans thousands of vehicles, finds the pattern, and flags them for investigation, before they break down.
 
 ### ADAS and AI Engineers
 
-These engineers are responsible for the machine learning models that support advanced driver assistance systems.
+They own the models behind advanced driver assistance.
 
-They want to understand how models perform in real-world conditions.
+Imagine a software update makes the object detection model worse in certain lighting or weather. Engineers use the platform to see where confidence dropped, examine the sensor data around it, and compare performance across software versions.
 
-For example, imagine a software update introduces a regression in an object detection model.
-
-The model begins performing poorly under certain lighting or weather conditions.
-
-Engineers can use the platform to identify when model confidence drops, investigate the surrounding sensor data, and compare model performance across software versions.
-
-This helps them understand whether a problem is isolated to particular vehicles, environments, or model releases.
+That tells them whether the problem is limited to certain vehicles, certain conditions, or one release.
 
 ### Fleet Operators
 
-Fleet operators have a different objective: keeping vehicles operational while minimizing costs.
+Fleet operators want vehicles on the road at the lowest cost.
 
-Imagine a company operating hundreds of commercial delivery vans.
+A company running hundreds of delivery vans wants to know which ones need maintenance, which are using unusual amounts of energy, and which are likely to break down.
 
-They want to know which vehicles require maintenance, which are experiencing unusual fuel consumption, and which are likely to experience downtime.
-
-Rather than inspecting individual sensor readings, they need dashboards showing fleet-wide health scores, maintenance alerts, vehicle locations, and operational trends.
-
-For example, the platform might identify a van showing signs of increasing transmission wear and recommend that it be inspected before its next scheduled route.
-
-The goal is to maximize vehicle uptime and reduce the total cost of ownership.
+They don't want raw sensor readings. They want fleet health scores, maintenance alerts, and trends. For example: this van shows growing transmission wear, so inspect it before its next route.
 
 ### Vehicle Cybersecurity Teams
 
-Modern connected vehicles are also potential targets for cyberattacks.
+Connected vehicles can be attacked. They talk to outside systems, receive software updates, and expose diagnostic interfaces.
 
-They communicate with external systems, receive software updates, and expose diagnostic interfaces.
+Security engineers need to see unusual network activity and unexpected commands. If a burst of diagnostic messages arrives through a vehicle's telematics unit, the platform raises an alert for the security team.
 
-Security engineers need visibility into unusual network activity and unexpected commands.
-
-For example, the platform might detect an unusual pattern of diagnostic messages being sent to a vehicle through its connected telematics system.
-
-It could generate an alert for the security team to investigate.
-
-The platform therefore becomes more than a performance monitoring system. It also provides visibility into the security posture of the vehicle fleet.
+So the platform does more than monitor performance. It shows the security posture of the whole fleet.
 
 ## 4. Designing the Architecture
 
-Now that we understand the data, the constraints, and the people using the platform, we can design the architecture.
-
-At a high level, the architecture consists of six major capabilities.
+With the data, the constraints, and the users understood, we can design the architecture. It has six capabilities.
 
 ![Platform architecture: edge collection and ingestion feed two paths. The real-time path runs stream processing, anomaly detection and alerts. The investigation path runs storage, a knowledge graph with vector search, and GraphRAG. Both feed an engineering investigation interface](images/platform-architecture.svg)
 
 ### 1. Data Collection at the Vehicle Edge
 
-We begin with an edge collector running inside the vehicle.
+An edge collector runs inside the vehicle.
 
-It receives information from the vehicle's internal networks, including CAN bus messages, Automotive Ethernet, operating system logs, and AI model telemetry.
+It receives CAN bus messages, Automotive Ethernet traffic, operating system logs, and AI model telemetry. It decodes the binary messages, adds timestamps and metadata, and converts everything into a structured format.
 
-The collector decodes binary messages, adds timestamps and metadata, and converts the information into a structured format.
-
-We could use Protocol Buffers (Protobuf) to serialize the data efficiently before transmission.
-
-The edge component also maintains a local buffer so information is not lost when connectivity disappears.
+Protocol Buffers (Protobuf) keep that format compact for transmission. A local buffer makes sure nothing is lost when the signal drops.
 
 ### 2. Cloud Ingestion
 
-When the vehicle has network connectivity, the edge collector sends telemetry to our cloud platform.
+When the vehicle is connected, the edge collector sends its telemetry to the cloud.
 
-A messaging protocol such as MQTT is a good fit because it is lightweight and designed for communication between constrained devices and cloud services.
+MQTT is a good fit for this. It is lightweight and built for constrained devices talking to cloud services. A broker such as EMQX can receive messages from millions of vehicles.
 
-We could use an MQTT broker such as EMQX to receive messages from thousands or millions of connected vehicles.
+Behind it, Kafka serves as the durable backbone. It keeps the event stream, so several systems can read the same events independently and replay them after a failure.
 
-For a larger event-processing architecture, Kafka could serve as a durable streaming backbone behind the ingestion layer.
-
-The important consideration is that our ingestion infrastructure must handle intermittent connections, large numbers of devices, and unpredictable traffic bursts.
+The ingestion layer has to cope with intermittent connections, huge numbers of devices, and sudden bursts of traffic.
 
 ### 3. Real-Time Stream Processing
 
-Once telemetry enters the cloud, we need to process it.
+Once telemetry reaches the cloud, it needs processing.
 
-Apache Flink is a suitable option because it supports continuous stream processing and stateful computations.
+Apache Flink fits because it processes streams continuously and keeps state between events.
 
-For example, rather than examining a single battery temperature reading in isolation, we can calculate rolling averages, detect unusual trends, and compare readings across time windows.
+Instead of looking at one battery temperature reading on its own, we calculate rolling averages, detect trends, and compare readings across time windows.
 
-The processing layer can also correlate information from different sources.
+The processing layer can also correlate sources. A sudden drop in model confidence together with unexpected braking is more interesting than either one alone.
 
-A sudden drop in model confidence combined with unexpected braking behaviour may be more interesting than either event individually.
+When a rule or an anomaly detector fires, the platform alerts the right engineering team.
 
-When predefined conditions or anomaly detectors identify unusual behaviour, the platform can generate alerts for the appropriate engineering team.
-
-The distinction here is important: stream processing helps us understand what is happening across the fleet in near real time.
-
-But understanding why something is happening often requires additional context: the history of each vehicle, and how its parts and software relate to one another.
+Stream processing tells us what is happening across the fleet right now. Understanding why takes more context: the history of each vehicle, and how its parts and software relate to one another.
 
 The next two capabilities provide that context.
 
 ### 4. Storage and Historical Analysis
 
-Not all data needs to be stored in the same way.
+Different data is used in different ways, so it lives in different places.
 
-Different types of information have different access patterns.
+Structured telemetry goes into a time-series database such as TimescaleDB or InfluxDB. That is what answers questions like battery temperature over time, CPU use, or wheel speed.
 
-We can use a time-series database such as TimescaleDB or InfluxDB for structured telemetry.
+Large files go into object storage such as Amazon S3 or MinIO. That covers selected camera footage, LiDAR snapshots, and diagnostic bundles.
 
-This allows engineers to query information such as battery temperature over time, CPU utilization, and wheel speed.
-
-For large files such as selected camera footage, LiDAR snapshots, and diagnostic bundles, we can use object storage such as Amazon S3 or MinIO.
-
-This separation allows us to efficiently query numerical telemetry while retaining larger data artifacts for deeper investigations.
+The split keeps numerical queries fast while keeping the heavy evidence available for deeper investigations.
 
 ### 5. Knowledge Graphs and GraphRAG
 
-Here is where I would extend the architecture beyond traditional observability.
+This is where I would take the design beyond traditional observability.
 
-Collecting telemetry tells us what happened. However, engineers often need to understand the relationships between the different systems involved in an incident.
+Telemetry tells us what happened. Engineers also need to know how the systems involved in an incident are connected.
 
-Consider an engineer investigating an unexpected braking event.
+Take an engineer investigating an unexpected braking event.
 
-The problem might involve a particular vehicle model, an ADAS software release, a camera sensor, an object detection model, and a braking subsystem.
+The problem might involve a vehicle model, an ADAS software release, a camera sensor, an object detection model, and a braking subsystem.
 
-These entities are related, but their information might be scattered across telemetry databases, engineering documents, software repositories, and historical incident reports.
+All of these are related. But their information is scattered across telemetry databases, engineering documents, software repositories, and old incident reports.
 
-A traditional RAG system could retrieve documents mentioning these components.
+A traditional RAG system can find documents that mention these components. Finding documents that sound similar doesn't show how the components are connected.
 
-However, retrieving documents based on semantic similarity does not necessarily reveal how the components are connected.
-
-This is where a knowledge graph becomes useful.
-
-A knowledge graph represents the important entities in our vehicle ecosystem and the relationships between them.
-
-For example, it could represent:
+A knowledge graph does. It records the important things in the vehicle ecosystem and the relationships between them:
 
 - A vehicle HAS_COMPONENT an ECU.
 - An ECU RUNS a particular software version.
 - An ADAS model CONSUMES camera data.
 - A model SENDS_COMMAND_TO a braking controller.
 - A vehicle EXPERIENCED a diagnostic event.
-- An incident ASSOCIATED_WITH a particular software release.
+- An incident is ASSOCIATED_WITH a particular software release.
 
-Instead of treating every piece of information as an isolated document, we now have a structured representation of how the vehicle ecosystem fits together.
+Instead of a pile of separate documents, we have a map of how the fleet fits together.
 
-We can then introduce GraphRAG.
-
-GraphRAG combines knowledge graph relationships with retrieval-augmented generation. It allows us to retrieve relevant entities, explore their relationships, retrieve supporting documents, and provide that context to an LLM.
+GraphRAG uses that map. It finds the relevant entities, follows their relationships, retrieves the supporting documents, and gives all of it to an LLM as context.
 
 Imagine an engineer asking:
 
 "Are other vehicles running this software version experiencing similar braking issues?"
 
-The system could:
+The system would:
 
-1. Identify the relevant vehicle and its installed software version.
+1. Identify the vehicle and its installed software version.
 2. Find other vehicles running the same version.
 3. Retrieve braking incidents associated with that release.
-4. Identify common ADAS components and sensor configurations.
-5. Retrieve relevant engineering reports and diagnostic documentation.
-6. Generate an evidence-backed investigation summary.
+4. Find the ADAS components and sensor configurations they share.
+5. Retrieve the relevant engineering reports and diagnostic documentation.
+6. Write an investigation summary that cites its evidence.
 
-This is much more powerful than simply searching for documents containing the words "unexpected braking."
+That is far more useful than searching for documents containing the words "unexpected braking."
 
 ![Left: a knowledge graph linking vehicle, ECU, software release, ADAS model, camera sensor, brake controller, diagnostic event and historical incident. Right: the GraphRAG workflow, from a question to finding entities, traversing the graph, retrieving evidence, and writing a grounded answer](images/knowledge-graph-graphrag.svg)
 
-GraphRAG could support several important workflows.
+I have built the retrieval half of this before. For aircraft maintenance technicians, I built the ingestion and search behind an assistant that answers from technical manuals with citations. Finding the right procedure went from about 20 minutes to about 15 seconds. The lesson that carries over: technicians trusted the answers because every one pointed back to the page it came from. Engineers investigating a fleet will need the same.
 
-**Root Cause Analysis**
+GraphRAG supports several workflows:
 
-An engineer asks: "Why are vehicles in this fleet experiencing unexpected braking?"
+**Root cause analysis.** "Why are vehicles in this fleet braking unexpectedly?" The system explores software versions, sensors, configurations, and past incidents.
 
-The system explores relationships between software versions, sensors, vehicle configurations, and historical incidents.
+**Software regression analysis.** "Which vehicle models could be affected by the latest ADAS release?" It follows the links between releases, compatible models, ECUs, and reported incidents.
 
-**Software Regression Analysis**
+**Predictive maintenance.** "Which components usually appear alongside this battery fault?" It connects battery diagnostics, thermal management, charging behaviour, and maintenance records.
 
-An engineer asks: "Which vehicle models might be affected by the latest ADAS software release?"
+**Engineering knowledge assistant.** "What should I check when this ECU reports this fault?" It retrieves the documentation, related incidents, and recommendations.
 
-The system traverses relationships between software releases, compatible vehicle models, ECUs, and reported incidents.
+One architectural decision matters more than the rest: keep the knowledge graph and GraphRAG out of the real-time path.
 
-**Predictive Maintenance Investigation**
+We don't need an LLM or a graph query every time a sensor produces a reading. The streaming pipeline processes telemetry and produces events. Those events feed the knowledge layer. Engineers use GraphRAG when they need to investigate.
 
-An engineer asks: "Which other components are commonly associated with this battery fault?"
-
-The system explores relationships between battery diagnostics, thermal management components, charging behaviour, and previous maintenance records.
-
-**Engineering Knowledge Assistant**
-
-An engineer asks: "What should I investigate when this particular ECU reports a diagnostic fault?"
-
-The system retrieves diagnostic documentation, relevant historical incidents, component relationships, and engineering recommendations.
-
-An important architectural decision is to keep the knowledge graph and GraphRAG separate from the critical real-time telemetry processing path.
-
-We do not need an LLM or graph traversal every time a sensor produces a reading.
-
-Instead, the streaming pipeline processes telemetry and generates events. Those events can enrich the knowledge layer, while engineers use GraphRAG when they need deeper investigation and contextual reasoning.
-
-This keeps the real-time pipeline efficient while giving engineers a much richer way to understand problems.
+The real-time path stays fast. Engineers still get the depth.
 
 ### 6. Anomaly Detection and Machine Learning
 
-Finally, we introduce an analytics layer that helps identify unusual patterns.
+The last layer finds unusual patterns.
 
-We could build Python-based machine learning services that analyse telemetry and generate anomaly scores.
+Python services can analyse telemetry and produce anomaly scores. An Isolation Forest can flag unusual combinations of battery temperature, voltage, and current. Autoencoders can learn normal operating patterns and flag what deviates from them.
 
-For example, an Isolation Forest could identify unusual combinations of battery temperature, voltage, and current.
+The same layer can watch the models in the vehicles: inference latency, confidence, and prediction behaviour across software releases.
 
-More advanced approaches could use autoencoders to learn normal operating patterns and identify deviations.
+Not every alert needs machine learning.
 
-We could also monitor the performance of the AI models running inside the vehicles.
+If a component goes past a known temperature limit, a model isn't needed to say it needs attention. A rule does that better. Use rules where the answer is known and models where it isn't.
 
-For example, we might track changes in inference latency, confidence distributions, and prediction behaviour across different software releases.
+Anomaly detection and root cause analysis are also different jobs. Anomaly detection says something unusual is happening. GraphRAG helps engineers investigate why.
 
-However, not every alert needs machine learning.
-
-Some conditions are better handled using straightforward rules and thresholds.
-
-If a component exceeds a known operating temperature limit, we do not need a machine learning model to tell us that it requires attention.
-
-The objective is to combine deterministic rules with machine learning where each approach makes sense.
-
-It is also important to distinguish between anomaly detection and root cause analysis.
-
-Anomaly detection helps identify that something unusual is happening.
-
-GraphRAG helps engineers investigate the surrounding context and relationships that might explain it.
-
-Neither should independently determine whether a vehicle is safe to operate. Safety-critical decisions must remain governed by validated vehicle control and safety systems.
+Neither should decide on its own whether a vehicle is safe to drive. Safety-critical decisions belong to validated vehicle control and safety systems.
 
 ## 5. Bringing It All Together
 
-Let's walk through an example.
+Here is the whole platform working on one problem.
 
-Imagine a fleet of electric delivery vehicles operating across Canada.
+A fleet of electric delivery vehicles operates across Canada. One vehicle starts behaving strangely during fast charging.
 
-One vehicle begins showing unusual battery behaviour during fast charging.
+Its edge collector sees changes in cell voltage and temperature. Local processing recognizes the readings are outside the vehicle's normal pattern. It moves that telemetry to the front of the upload queue and sends it when the vehicle is connected.
 
-Its edge collector observes changes in cell voltage and temperature.
+The ingestion layer receives it. Stream processing compares it against historical patterns and thresholds. An anomaly detector recognizes an unusual battery signature. The platform stores the telemetry and raises an alert.
 
-The local processing component recognizes that the readings are outside the vehicle's expected operating pattern.
-
-It prioritizes the relevant telemetry and sends it to the cloud when connectivity is available.
-
-The ingestion layer receives the messages, and the stream-processing engine evaluates them against historical patterns and predefined thresholds.
-
-An anomaly detection service identifies an unusual battery signature.
-
-The platform stores the relevant telemetry and generates an alert.
-
-But the investigation does not end there.
+The investigation starts there.
 
 A battery engineer opens the platform and asks:
 
 "Have we seen this battery behaviour in other vehicles, and what do those incidents have in common?"
 
-The investigation engine uses structured queries to identify vehicles with similar battery anomalies.
+Structured queries find vehicles with similar anomalies. The knowledge graph connects their battery configurations, charging systems, software versions, and affected components. GraphRAG retrieves the relevant reports, documentation, and past incidents.
 
-It then uses the knowledge graph to explore relationships between battery configurations, charging systems, software versions, and affected components.
+The LLM writes an investigation summary with references to the underlying data. The engineer compares the affected vehicles, examines their telemetry, and looks for what they share.
 
-GraphRAG retrieves relevant engineering reports, diagnostic documentation, and historical incidents.
+Work that used to need several teams searching separate systems now happens in one place.
 
-The LLM combines the retrieved evidence and graph context into an investigation summary, with references to the underlying data.
+## 6. Rolling Out Software to 5 Million Vehicles
 
-The engineer can now compare the affected vehicles, examine their telemetry, and identify possible common factors.
+Investigating failures is one job. Changing the fleet safely is another.
 
-What previously might have required multiple teams manually searching through separate systems can now be investigated through a unified platform.
+A new software release goes out over the air. The rollout team needs a live answer to one question: is this release healthy, or should we pause it?
 
-That is the real value of combining observability with knowledge graphs and AI-powered retrieval.
+At this scale, receiving an event and knowing a vehicle's actual state are different things.
 
-## 6. Choosing the Right Tool for the Right Problem
+Some vehicles are in tunnels. Some report twice. Some send a status from an hour ago that only just arrived. A few go quiet and report nothing at all.
 
-One final architectural principle is worth emphasizing.
+The design follows from that.
 
-We should not use GraphRAG for every question.
+**Each vehicle's latest status wins, judged by when it happened, not when it arrived.** Every report carries the time it was recorded. The platform keeps one current status per vehicle per release, and replaces it only with a newer one. Late and duplicate reports become harmless.
 
-Different technologies solve different problems.
+**The dashboard is a view, not the stream.** It reads counts that are updated as events arrive. When a vehicle moves from downloading to installed, one count goes down and another goes up. The dashboard never scans 5 million rows to answer a question.
+
+**Silence has to be detected on purpose.** "Still downloading after two hours" is not an event any vehicle sends. The platform needs a timer, or a regular check for statuses that have gone stale. Those vehicles are often the most important ones on the screen.
+
+**The decision drives the numbers.** Raw counts matter less than failure rate per release and the number of stuck vehicles. Those are the numbers that tell the team to keep going or to stop.
+
+**Start simpler than you think.** If refreshing every minute is good enough, a single database does the job. Each event updates the vehicle's row only if it is newer, and a query every minute builds the counts. Kafka and Flink earn their place when the team needs updates within seconds, or when the volume outgrows one database. Five million vehicles reporting once a minute is about 83,000 events a second at peak.
+
+## 7. What I'd Watch Out For
+
+Every design looks clean on paper. These are the places I would expect this one to break.
+
+**The same thing written five ways.** A part number in the parts catalogue, the warranty system, and an engineer's report rarely match exactly. Before the knowledge graph is useful, every one of them has to resolve to the same entity. That matching work is usually the hardest part of the project, and the least visible.
+
+**A graph that falls behind.** A vehicle gets a software update, but the graph still shows the old version. Every answer built on that link is now wrong, and it reads perfectly well. Each relationship should record where it came from and when it was last confirmed.
+
+**Retrieval that fails without an error.** In the document assistant I build, a change of embedding model meant 11 of 17 test questions stopped finding their source. Nothing crashed. The answers simply got worse. I only caught it because a self-check runs known questions with known answers. An investigation tool needs the same check, run on every change.
+
+**Answers nobody can check.** If an engineer can't click through from a summary to the telemetry and documents behind it, they will stop using it, and they should. Citations are not a feature. They are the reason anyone trusts the answer.
+
+## 8. Choosing the Right Tool for the Right Problem
+
+One principle runs through all of this: don't use GraphRAG for every question. Each tool does one job well.
 
 | Technology | Best suited for |
 |---|---|
@@ -461,20 +362,20 @@ Different technologies solve different problems.
 | Flink | Real-time stream processing |
 | TimescaleDB | Historical telemetry and time-series queries |
 | S3 / MinIO | Large diagnostic artifacts and raw media |
-| Vector search | Semantic retrieval of documents and reports |
+| Vector search | Finding documents and reports by meaning |
 | Knowledge graph | Relationships between vehicles, components, software and incidents |
-| GraphRAG | Contextual investigation across connected entities and documents |
+| GraphRAG | Investigations across connected entities and documents |
 | Isolation Forest / Autoencoders | Detecting unusual telemetry patterns |
 
 For example:
 
-If an engineer asks, "What was the average battery temperature over the last 30 minutes?", we should query the time-series database.
+"What was the average battery temperature over the last 30 minutes?" Query the time-series database.
 
-If an engineer asks, "Which vehicles have battery temperatures exceeding a defined threshold?", we should use a structured query or streaming analytics.
+"Which vehicles have battery temperatures above a set threshold?" Use a structured query or the streaming layer.
 
-But if the engineer asks, "What do these battery anomalies have in common, and have we encountered similar problems in vehicles with different configurations?", graph-based retrieval becomes valuable.
+"What do these battery anomalies have in common, and have we seen similar problems in vehicles with different configurations?" Now graph-based retrieval earns its place.
 
-The best architecture does not force every problem through an AI model. It uses the simplest and most appropriate technology for each task.
+The best architecture doesn't push every problem through an AI model. It uses the simplest tool that answers each question.
 
 Observability and GraphRAG do different jobs:
 
@@ -487,22 +388,20 @@ Observability and GraphRAG do different jobs:
 
 ## Conclusion
 
-Building a vehicle observability platform is ultimately about giving an organization the ability to understand what is happening across its entire vehicle fleet.
+A vehicle observability platform gives an organization the ability to understand what is happening across its entire fleet.
 
-It requires combining distributed systems, edge computing, streaming data pipelines, time-series storage, machine learning, knowledge graphs, and real-time analytics.
+It draws on distributed systems, edge computing, streaming pipelines, time-series storage, machine learning, knowledge graphs, and real-time analytics.
 
-But the architecture is only part of the problem.
+The architecture is only part of it. The platform also has to fit the people using it, the decisions they make, and the conditions it runs in.
 
-We must also understand the people using the platform, the decisions they need to make, and the operational constraints under which the system must function.
+It can't be a cloud dashboard that simply receives sensor data. It has to collect at the edge, survive lost connections, spend bandwidth wisely, and turn millions of signals into decisions.
 
-The most important design principle is that a vehicle observability platform cannot simply be a cloud dashboard that receives sensor data.
+Real-time observability shows what is happening. Machine learning finds what is unusual. Knowledge graphs show how the parts connect. GraphRAG uses those connections and the evidence behind them to help engineers find out why.
 
-It must be an intelligent, distributed system that collects information at the edge, operates through intermittent connectivity, manages data efficiently, and turns millions of individual signals into actionable insights.
+If I were building this, I would build the telemetry pipeline first and add the knowledge graph and GraphRAG second. That delivers a working platform before taking on the harder problems: building the graph, matching records, and retrieval.
 
-Real-time observability tells us what is happening. Machine learning helps identify what is unusual. Knowledge graphs reveal how the different parts of the system are connected. GraphRAG helps engineers use those relationships and supporting evidence to investigate why something might be happening.
+The goal is not to collect more vehicle data. It is to make that data useful enough to improve reliability, engineering decisions, safety investigations, and fleet operations.
 
-If I were building this, I would build the telemetry pipeline first and add the knowledge graph and GraphRAG layer second. That delivers a working observability platform before taking on the harder problems of graph construction, entity resolution, and retrieval.
+---
 
-Ultimately, the goal is not to collect more vehicle data.
-
-It is to make that data useful enough to improve vehicle reliability, engineering decisions, safety investigations, and fleet operations.
+*If your team can see what went wrong but spends days finding out why, I'd like to hear about it. [Get in touch](../index.html#contact).*
