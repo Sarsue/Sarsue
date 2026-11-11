@@ -90,9 +90,6 @@ We want to watch:
 Suppose an infotainment application slowly uses more memory over several days.
 
 Without monitoring, engineers find out when it crashes. With observability, they see the climb and fix it before the driver notices.
-
-Together, these three categories give a complete picture: the physical components, the AI systems, and the software they run on.
-
 ## 2. The Biggest Challenge: Vehicles Are Not Always Connected
 
 This is the biggest difference between watching vehicles and watching servers.
@@ -164,9 +161,6 @@ They don't want raw sensor readings. They want fleet health scores, maintenance 
 Connected vehicles can be attacked. They talk to outside systems, receive software updates, and expose diagnostic interfaces.
 
 Security engineers need to see unusual network activity and unexpected commands. If a burst of diagnostic messages arrives through a vehicle's telematics unit, the platform raises an alert for the security team.
-
-So the platform does more than monitor performance. It shows the security posture of the whole fleet.
-
 ## 4. Designing the Architecture
 
 With the data, the constraints, and the users understood, we can design the architecture. It has six capabilities.
@@ -190,6 +184,8 @@ MQTT is a good fit for this. It is lightweight and built for constrained devices
 Behind it, Kafka serves as the durable backbone. It keeps the event stream, so several systems can read the same events independently and replay them after a failure.
 
 The ingestion layer has to cope with intermittent connections, huge numbers of devices, and sudden bursts of traffic.
+
+Security starts here and runs through every layer. Each vehicle authenticates with its own certificate, so a forged vehicle can't send data. Telemetry is encrypted in transit and at rest. Every query and every download of diagnostic data is logged. And access rules apply all the way down, to which fleets, vehicles, and incidents a person's queries can reach.
 
 ### 3. Real-Time Stream Processing
 
@@ -268,18 +264,18 @@ The diagram of nodes and edges is the easy part. The work is getting real data i
 
 **2. Load the systems of record.** Most edges already exist in structured systems. The vehicle configuration database knows which ECUs are in which vehicle. Over-the-air deployment records know which release each ECU runs. The parts catalogue knows which supplier batch a part came from. These are loaded directly, and they are the most trustworthy edges in the graph.
 
-**3. Extract from documents carefully.** Incident reports and engineering notes hold relationships no database records, such as "the braking event followed a camera calibration fault." An LLM can extract these, but only into the relationship types the schema allows. Each extracted edge is marked as extracted, with its source document and a confidence score. Edges that would change an investigation's conclusion go to a person for review.
+**3. Extract from documents carefully.** Incident reports and engineering notes hold relationships no database records, such as "the braking event followed a camera calibration fault." An LLM can extract these, but only into the relationship types the schema allows. Each extracted edge stores the exact passage that supports it, the document it came from, and the model version that extracted it. It is also marked as inferred, not observed. A configuration database saying an ECU is installed in a vehicle is a fact. An engineer's report suggesting a camera fault contributed to a braking incident is a hypothesis, and the graph should never let the two look the same. A model's own confidence score is not a probability of being right, so it is a hint for review, not proof. Inferred edges that would change an investigation's conclusion go to a person.
 
-**4. Resolve entities.** Three systems will name the same brake controller three ways: "Brake Controller 08", "BC-08", and "ECU-BRAKE-008". Left alone, that becomes three nodes, and every question about the part gets a third of the answer. Matching on shared identifiers comes first, then rules, then fuzzy matching. Anything uncertain goes to a review queue. Every alias is kept on the resolved node, so the next record with that name lands in the right place.
+**4. Resolve entities.** Three systems will name the same brake controller three ways: "Brake Controller 08", "BC-08", and "ECU-BRAKE-008". Left alone, that becomes three nodes, and every question about the part gets a third of the answer. The question is identity, not similarity. Two vehicles can carry the same brake controller model, from the same supplier, on the same firmware. They are the same type of part, not the same physical part. So the graph keeps a node for each physical controller, linked to a node for its model. Matching on serial numbers and other true identifiers comes first, then rules, then fuzzy matching on names. Anything uncertain goes to a review queue. Every alias is kept on the resolved node, so the next record with that name lands in the right place.
 
 **5. Keep it current.** The fleet changes every day. Vehicles get updates, parts get replaced, and new incidents happen. The streaming pipeline turns those changes into graph updates. Relationships are not overwritten. They are closed and opened with dates. When an ECU moves from ADAS-v3.2 to v3.3, the old edge gets an end date and a new edge starts. That is what lets the graph answer "what was this vehicle running when it braked?" and not only "what is it running now?" Every edge also records its source and when it was last confirmed.
 
 A graph database such as Neo4j or Amazon Neptune makes these relationships fast to follow. A query for the braking question looks like this:
 
 ```cypher
-MATCH (r:Release {version: "ADAS-v3.2"})<-[run:RUNS]-(e:ECU)
-MATCH (e)<-[:HAS_COMPONENT]-(v:Vehicle)
-MATCH (v)-[:EXPERIENCED]->(i:Incident {type: "unexpected_braking"})
+MATCH (r:Release {version: $release})<-[run:RUNS]-(e:ECU)
+MATCH (v:Vehicle)-[:HAS_COMPONENT]->(e)
+MATCH (v)-[:EXPERIENCED]->(i:Incident {type: $incident_type})
 WHERE run.valid_from <= i.occurred_at
   AND (run.valid_to IS NULL OR run.valid_to > i.occurred_at)
 RETURN v.vin, i.id, i.occurred_at
@@ -287,7 +283,9 @@ RETURN v.vin, i.id, i.occurred_at
 
 The `WHERE` clause is the important line. It only counts incidents that happened while the vehicle was actually running that release.
 
-At a smaller scale, the same model works as node and edge tables in Postgres. Start there if the questions are simple, and move to a graph database when the queries need to follow many relationships deep.
+The application supplies `$release` and `$incident_type`. The model never writes the query. A real fleet would also separate the vehicle's software bundle from each ECU's firmware and each AI model's version, because one release changes several of them at once.
+
+The same model also works as node and edge tables in Postgres, which handles more graph work than people expect. I would move to a dedicated graph database when following relationships becomes the main thing the system does: many hops, dense connections, many investigators querying at once, and graph features like path finding. Not simply because one query got deeper.
 
 #### How GraphRAG Answers a Question
 
@@ -298,8 +296,8 @@ Take the engineer's question:
 "Are other vehicles running ADAS-v3.2 experiencing similar unexpected braking?"
 
 1. **Understand the question.** An LLM pulls out the entities and the intent: the release ADAS-v3.2, the incident type unexpected braking, and a request to compare across vehicles. Each one is matched to a node in the graph. "v3.2" and "ADAS 3.2" both resolve to the same release.
-2. **Follow the graph.** For common questions, I would use prepared queries like the one above, with the LLM only filling in the values. It is safer than letting a model write graph queries from scratch, and easier to test.
-3. **Retrieve the evidence.** The graph returns the vehicles and incidents. Vector and keyword search then retrieve the reports and documentation, filtered to those incidents and components. Structured queries fetch the exact telemetry windows.
+2. **Follow the graph.** For common questions, I would use prepared queries like the one above, with the LLM only filling in the values. It is safer than letting a model write graph queries from scratch, and easier to test. Every traversal is bounded: which relationship types it may follow, how many hops, and what time range. Without limits, one question can pull in half the fleet.
+3. **Retrieve the evidence.** The graph returns the vehicles and incidents. Vector and keyword search then retrieve the reports and documentation, ranked toward those incidents and components. The graph guides the search but doesn't wall it in. A report that describes the same fault under a different part name should still be found. If the evidence comes back thin, the search widens and the answer says so. Structured queries fetch the exact telemetry windows. Every lookup runs with the engineer's own permissions, in the graph and in search, so an answer can never include a vehicle or incident they aren't allowed to see.
 4. **Assemble the context.** Graph facts become short statements with their IDs. Retrieved passages keep their sources. Telemetry is summarized with a link to the full record.
 5. **Write the answer.** The LLM writes only from that context, cites the ID or document behind every claim, and says plainly what the evidence doesn't cover.
 6. **Check it.** Before the answer is shown, every citation is checked against what was actually retrieved. A fixed set of questions with known answers runs on every change to the graph or the search.
@@ -386,11 +384,13 @@ Some vehicles are in tunnels. Some report twice. Some send a status from an hour
 
 The design follows from that.
 
-**Each vehicle's latest status wins, judged by when it happened, not when it arrived.** Every report carries the time it was recorded. The platform keeps one current status per vehicle per release, and replaces it only with a newer one. Late and duplicate reports become harmless.
+**Each vehicle's latest status wins, judged by when it happened, not when it arrived.** The platform keeps one current status per vehicle per release, not per vehicle, because a car can be finishing one rollout while starting the next. Each report carries an event ID and a sequence number from the vehicle. The sequence number decides the order, because vehicle clocks drift and a timestamp alone can't be trusted. A report is applied only if it is newer than what the platform holds, and an event ID it has already seen is ignored. Applied that way, late and duplicate reports can't change the counts.
 
 **The dashboard is a view, not the stream.** It reads counts that are updated as events arrive. When a vehicle moves from downloading to installed, one count goes down and another goes up. The dashboard never scans 5 million rows to answer a question.
 
 **Silence has to be detected on purpose.** "Still downloading after two hours" is not an event any vehicle sends. The platform needs a timer, or a regular check for statuses that have gone stale. Those vehicles are often the most important ones on the screen.
+
+**Check against the source of truth.** The deployment service knows what it sent. Comparing its records with what vehicles report, on a schedule, catches lost events and bugs in the pipeline itself.
 
 **The decision drives the numbers.** Raw counts matter less than failure rate per release and the number of stuck vehicles. Those are the numbers that tell the team to keep going or to stop.
 
@@ -402,7 +402,7 @@ Every design looks clean on paper. These are the places I would expect this one 
 
 **The same thing written five ways.** Entity resolution is usually the hardest part of the project and the least visible. Budget for it as real work, with a review queue and an owner, not as a cleanup step.
 
-**A graph that falls behind.** If an update event is missed, the graph still shows the old release. Every answer built on that edge is now wrong, and it reads perfectly well. Compare the graph against the deployment records on a schedule, and alert when they disagree.
+**Sources that disagree.** The configuration database says a vehicle runs v3.2. A deployment event says it received v3.3. If the graph quietly keeps one, GraphRAG writes a confident answer on stale data, which is worse than finding nothing. Reconcile the sources on a schedule, show the disagreement in any answer that depends on it, and send it to whoever owns the data.
 
 **Retrieval that fails without an error.** In the document assistant I build, a change of embedding model meant 11 of 17 test questions stopped finding their source. Nothing crashed. The answers simply got worse. I only caught it because a self-check runs known questions with known answers. An investigation tool needs the same check, run on every change.
 
@@ -434,20 +434,9 @@ For example:
 
 The best architecture doesn't push every problem through an AI model. It uses the simplest tool that answers each question.
 
-Observability and GraphRAG do different jobs:
-
-| Observability | GraphRAG |
-|---|---|
-| Detects unusual battery behaviour | Finds related battery incidents |
-| Identifies a software regression signal | Connects affected software versions |
-| Flags unexpected braking | Explores related sensors and components |
-| Shows what happened | Helps investigate why |
-
 ## Conclusion
 
 A vehicle observability platform gives an organization the ability to understand what is happening across its entire fleet.
-
-It draws on distributed systems, edge computing, streaming pipelines, time-series storage, machine learning, knowledge graphs, and real-time analytics.
 
 The architecture is only part of it. The platform also has to fit the people using it, the decisions they make, and the conditions it runs in.
 
