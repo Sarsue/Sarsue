@@ -231,33 +231,90 @@ All of these are related. But their information is scattered across telemetry da
 
 A traditional RAG system can find documents that mention these components. Finding documents that sound similar doesn't show how the components are connected.
 
-A knowledge graph does. It records the important things in the vehicle ecosystem and the relationships between them:
+A knowledge graph does.
+
+#### What the Graph Holds
+
+A knowledge graph stores things and the relationships between them. The things are nodes. The relationships are edges. Both can carry properties, such as a version number or the date a relationship began.
+
+| Node type | Example |
+|---|---|
+| Vehicle | VIN 1FT...4821 |
+| ECU | ECU-BRAKE-008 |
+| Software release | ADAS-v3.2 |
+| AI model | ObjectDetection-v5 |
+| Sensor | FrontCamera-12 |
+| Incident | INC-782, unexpected braking |
+| Diagnostic event | DTC C1234 |
+
+The edges say how they connect:
 
 - A vehicle HAS_COMPONENT an ECU.
-- An ECU RUNS a particular software version.
+- An ECU RUNS a software release.
+- A release INCLUDES an ADAS model.
 - An ADAS model CONSUMES camera data.
 - A model SENDS_COMMAND_TO a braking controller.
-- A vehicle EXPERIENCED a diagnostic event.
-- An incident is ASSOCIATED_WITH a particular software release.
+- A vehicle EXPERIENCED an incident.
 
-Instead of a pile of separate documents, we have a map of how the fleet fits together.
+One decision keeps the graph usable at fleet scale: **raw telemetry does not go in it.** Billions of sensor readings stay in the time-series database and object storage. The graph holds the entities, the events that matter, and pointers back to the evidence. A braking incident node links to the telemetry window and camera clip around it. It doesn't contain them.
 
-GraphRAG uses that map. It finds the relevant entities, follows their relationships, retrieves the supporting documents, and gives all of it to an LLM as context.
+A knowledge graph is also not an AI system. You can build it and query it without an LLM. It becomes part of an AI system when GraphRAG uses it.
 
-Imagine an engineer asking:
+#### Building the Graph
 
-"Are other vehicles running this software version experiencing similar braking issues?"
+The diagram of nodes and edges is the easy part. The work is getting real data into that shape and keeping it true. I would build it in five stages.
 
-The system would:
+**1. Model the domain first.** Decide which node types and relationship types exist before loading anything. That list is the schema. It is written by people who know the domain, and nothing gets into the graph that doesn't fit it. An LLM should never invent a new kind of connection because two parts appeared in the same paragraph.
 
-1. Identify the vehicle and its installed software version.
-2. Find other vehicles running the same version.
-3. Retrieve braking incidents associated with that release.
-4. Find the ADAS components and sensor configurations they share.
-5. Retrieve the relevant engineering reports and diagnostic documentation.
-6. Write an investigation summary that cites its evidence.
+**2. Load the systems of record.** Most edges already exist in structured systems. The vehicle configuration database knows which ECUs are in which vehicle. Over-the-air deployment records know which release each ECU runs. The parts catalogue knows which supplier batch a part came from. These are loaded directly, and they are the most trustworthy edges in the graph.
+
+**3. Extract from documents carefully.** Incident reports and engineering notes hold relationships no database records, such as "the braking event followed a camera calibration fault." An LLM can extract these, but only into the relationship types the schema allows. Each extracted edge is marked as extracted, with its source document and a confidence score. Edges that would change an investigation's conclusion go to a person for review.
+
+**4. Resolve entities.** Three systems will name the same brake controller three ways: "Brake Controller 08", "BC-08", and "ECU-BRAKE-008". Left alone, that becomes three nodes, and every question about the part gets a third of the answer. Matching on shared identifiers comes first, then rules, then fuzzy matching. Anything uncertain goes to a review queue. Every alias is kept on the resolved node, so the next record with that name lands in the right place.
+
+**5. Keep it current.** The fleet changes every day. Vehicles get updates, parts get replaced, and new incidents happen. The streaming pipeline turns those changes into graph updates. Relationships are not overwritten. They are closed and opened with dates. When an ECU moves from ADAS-v3.2 to v3.3, the old edge gets an end date and a new edge starts. That is what lets the graph answer "what was this vehicle running when it braked?" and not only "what is it running now?" Every edge also records its source and when it was last confirmed.
+
+A graph database such as Neo4j or Amazon Neptune makes these relationships fast to follow. A query for the braking question looks like this:
+
+```cypher
+MATCH (r:Release {version: "ADAS-v3.2"})<-[run:RUNS]-(e:ECU)
+MATCH (e)<-[:HAS_COMPONENT]-(v:Vehicle)
+MATCH (v)-[:EXPERIENCED]->(i:Incident {type: "unexpected_braking"})
+WHERE run.valid_from <= i.occurred_at
+  AND (run.valid_to IS NULL OR run.valid_to > i.occurred_at)
+RETURN v.vin, i.id, i.occurred_at
+```
+
+The `WHERE` clause is the important line. It only counts incidents that happened while the vehicle was actually running that release.
+
+At a smaller scale, the same model works as node and edge tables in Postgres. Start there if the questions are simple, and move to a graph database when the queries need to follow many relationships deep.
+
+#### How GraphRAG Answers a Question
+
+GraphRAG uses the graph during retrieval. It finds the right entities, follows their relationships, gathers the evidence, and gives all of it to an LLM.
+
+Take the engineer's question:
+
+"Are other vehicles running ADAS-v3.2 experiencing similar unexpected braking?"
+
+1. **Understand the question.** An LLM pulls out the entities and the intent: the release ADAS-v3.2, the incident type unexpected braking, and a request to compare across vehicles. Each one is matched to a node in the graph. "v3.2" and "ADAS 3.2" both resolve to the same release.
+2. **Follow the graph.** For common questions, I would use prepared queries like the one above, with the LLM only filling in the values. It is safer than letting a model write graph queries from scratch, and easier to test.
+3. **Retrieve the evidence.** The graph returns the vehicles and incidents. Vector and keyword search then retrieve the reports and documentation, filtered to those incidents and components. Structured queries fetch the exact telemetry windows.
+4. **Assemble the context.** Graph facts become short statements with their IDs. Retrieved passages keep their sources. Telemetry is summarized with a link to the full record.
+5. **Write the answer.** The LLM writes only from that context, cites the ID or document behind every claim, and says plainly what the evidence doesn't cover.
+6. **Check it.** Before the answer is shown, every citation is checked against what was actually retrieved. A fixed set of questions with known answers runs on every change to the graph or the search.
+
+The graph decides what is connected. Search finds the evidence. The LLM writes it up.
 
 That is far more useful than searching for documents containing the words "unexpected braking."
+
+| Knowledge graph | GraphRAG |
+|---|---|
+| Stores entities and relationships | Uses those relationships during retrieval |
+| Answers structural questions with graph queries | Combines graph context with documents and telemetry |
+| Works without an LLM | Uses an LLM to write the final answer |
+
+One note on terms. GraphRAG is used broadly for any retrieval that uses a graph. Microsoft's GraphRAG project is one specific method, which builds its graph from documents and summarizes communities of related entities. What I describe here is the general approach, built on a graph drawn mostly from structured systems.
 
 ![Left: a knowledge graph linking vehicle, ECU, software release, ADAS model, camera sensor, brake controller, diagnostic event and historical incident. Right: the GraphRAG workflow, from a question to finding entities, traversing the graph, retrieving evidence, and writing a grounded answer](images/knowledge-graph-graphrag.svg)
 
@@ -343,9 +400,9 @@ The design follows from that.
 
 Every design looks clean on paper. These are the places I would expect this one to break.
 
-**The same thing written five ways.** A part number in the parts catalogue, the warranty system, and an engineer's report rarely match exactly. Before the knowledge graph is useful, every one of them has to resolve to the same entity. That matching work is usually the hardest part of the project, and the least visible.
+**The same thing written five ways.** Entity resolution is usually the hardest part of the project and the least visible. Budget for it as real work, with a review queue and an owner, not as a cleanup step.
 
-**A graph that falls behind.** A vehicle gets a software update, but the graph still shows the old version. Every answer built on that link is now wrong, and it reads perfectly well. Each relationship should record where it came from and when it was last confirmed.
+**A graph that falls behind.** If an update event is missed, the graph still shows the old release. Every answer built on that edge is now wrong, and it reads perfectly well. Compare the graph against the deployment records on a schedule, and alert when they disagree.
 
 **Retrieval that fails without an error.** In the document assistant I build, a change of embedding model meant 11 of 17 test questions stopped finding their source. Nothing crashed. The answers simply got worse. I only caught it because a self-check runs known questions with known answers. An investigation tool needs the same check, run on every change.
 
