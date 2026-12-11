@@ -7,6 +7,12 @@
 // The footer year was standing in for it, and drifting.
 window.BLOG_POSTS = [
         {
+            title: 'One Question. Any Document. Any Language.',
+            filename: 'one-question-any-document.html',
+            excerpt: 'Syntext answers questions across your company\'s documents, spreadsheets, recordings and links, in many languages, and shows where each answer came from. What it does today, where it is going, and how to run it hybrid or fully private.',
+            date: '2026-12-11'
+        },
+        {
             title: 'How I\'d Build It: A Vehicle Observability Platform',
             filename: 'why-the-car-failed.html',
             excerpt: 'Connected vehicles generate data from dozens of computers and hundreds of sensors, and they are not always online. How I\'d build a platform that collects that data at the edge, tracks a software rollout across 5 million vehicles, and uses knowledge graphs and GraphRAG to help engineers find why problems happen.',
