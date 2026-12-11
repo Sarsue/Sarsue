@@ -74,13 +74,13 @@ Syntext is free and open source under the Apache-2.0 license. There's no account
 You choose where the AI runs:
 
 - **Hybrid.** Documents, accounts, chats, search, transcription and the meaning fingerprints stay on your server. Only answering goes to a cloud model. For each question, it sees the question and the few passages that answer it, never the whole collection. On our install that costs about 90 cents per 1,000 questions.
-- **Fully private.** Point Syntext at your own model server, such as vLLM, Ollama or LM Studio, and nothing leaves your network. The cost is hardware: capable answering models need a lot of graphics memory.
+- **Fully private.** Point Syntext at your own model server, such as vLLM, Ollama or LM Studio, and nothing leaves your network. The cost is hardware: capable answering models need a lot of graphics memory. Check the rest of your setup too, so no other service sends data out.
 
 Switching is a settings change. Start hybrid, and move to fully private when your hardware or your clients require it.
 
-syntextai.com runs hybrid. The laptop makes its own meaning fingerprints with Qwen3-Embedding, a 0.6-billion-parameter model that ranks our test passages exactly as the cloud copy of the same model does. The model we answer with needs about 13 GB of graphics memory, and our card has 6. Answering moves home when we have a card with 16 GB.
+syntextai.com runs hybrid, in production, on that 2018 laptop. Syntext already supports local answering models. Our own install isn't fully local yet because of our hardware. The laptop makes its own meaning fingerprints with Qwen3-Embedding, a 0.6-billion-parameter model that ranks our test passages exactly as the cloud copy of the same model does. The model we answer with needs about 13 GB of graphics memory, and our card has 6. Answering moves home when we have a card with 16 GB.
 
-**Next:** a desktop app that runs on one machine with no server at all.
+**Next:** a desktop app that runs on one machine with no server at all. You don't need it to use Syntext today.
 
 ## Run it, or have it run for you
 
