@@ -7,9 +7,9 @@
 // The footer year was standing in for it, and drifting.
 window.BLOG_POSTS = [
         {
-            title: 'One Question. Any Document. Any Language.',
-            filename: 'one-question-any-document.html',
-            excerpt: 'Syntext answers questions across your company\'s documents, spreadsheets, recordings and links, in many languages, and shows where each answer came from. What it does today, where it is going, and how to run it hybrid or fully private.',
+            title: 'Multilingual Document Search, Self-Hosted',
+            filename: 'multilingual-document-search-self-hosted.html',
+            excerpt: 'Syntext searches across languages and formats, from PDFs and spreadsheets to recordings and web pages, and runs on your own infrastructure. How three pivots in two and a half years led here, what works today, and what comes next.',
             date: '2026-12-11'
         },
         {
