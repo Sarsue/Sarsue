@@ -84,7 +84,7 @@ syntextai.com runs hybrid, in production, on that 2018 laptop. Syntext already s
 
 ## Run it, or have it run for you
 
-Syntext is on GitHub: [github.com/Sarsue/SynTextAI](https://github.com/Sarsue/SynTextAI).
+Download Syntext for Mac, Windows or Linux at [syntextai.com](https://syntextai.com), double-click it, and set it up in your browser.
 
 Putting it into production takes more than the code: infrastructure, access control, connections to your systems, model choice, monitoring and upkeep. That's what Osas Inc does. I've made the expensive mistakes on my own product: charging before knowing the customer, and paying for infrastructure nobody used. Clients don't have to pay for them again. We deploy Syntext, build private knowledge assistants, and connect AI to the systems a company already runs. We take it from the problem through to production.
 
