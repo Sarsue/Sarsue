@@ -9,7 +9,7 @@ window.BLOG_POSTS = [
         {
             title: 'Multilingual Document Search, Self-Hosted',
             filename: 'multilingual-document-search-self-hosted.html',
-            excerpt: 'Syntext searches across languages and formats, from PDFs and spreadsheets to recordings and web pages, and runs on your own infrastructure. How three pivots in two and a half years led here, what works today, and what comes next.',
+            excerpt: 'Syntext searches across languages and formats, from PDFs and spreadsheets to recordings and web pages, and runs on your own infrastructure. Four versions in two and a half years, what each one left behind, what works today and what comes next.',
             date: '2026-12-11'
         },
         {

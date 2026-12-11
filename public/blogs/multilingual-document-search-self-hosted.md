@@ -8,21 +8,21 @@ Syntext does three things.
 
 Every answer shows the page, the sheet or the minute it came from.
 
-It took two and a half years and three pivots to get here. This is how we got here, what works today, and what comes next.
+It took two and a half years and four versions to get here. This is how we got here, what works today, and what comes next.
 
 ## How we got here
 
-**July 2024: upload a file, get an explanation.** The first Syntext was a web app that explained documents. Stripe was wired in within a month. We were charging before we knew who it was for.
+Syntext has been four products in two and a half years. Each one failed at something and left something that works.
 
-**2025: a study tool.** Explanations grew into key concepts, quizzes, flashcards and lessons from YouTube videos. Twice we added video support, and twice we took it out.
+**2024: explain a document.** We charged from the first month, before we knew who it was for. What stayed: answers built from the page, with the page cited.
 
-**2026: a knowledge tool for teams.** We added workspaces, team invitations, roles and trials, and pitched it against Guru, Glean and Notion AI. It was a real product. It ran on a cloud server we paid for every month, behind Google sign-in and a checkout page. By late November it still had no customers.
+**2025: a study tool.** Quizzes, flashcards, lessons from YouTube. We added video twice and took it out twice. What stayed: we learned to transcribe. This month video came back for good, a 45-minute lecture in under 3 minutes on a 2018 laptop.
 
-**December 2026: give it away, and make it run anywhere.** We stopped asking who would pay for a hosted app. The better question was what companies can't easily get elsewhere. Our answer: search across languages and formats, running on hardware they control.
+**2026: a knowledge tool for teams.** Workspaces, roles and invitations, sold against Guru, Glean and Notion AI from a cloud server we paid for monthly. By late November it had no customers. What stayed: everything a company install needs.
 
-So we took out Stripe, Google sign-in and the hosted platform. One install is now one company. The owner sets it up and invites the team. syntextai.com moved off the cloud and onto a 2018 laptop in my home. Then we rebuilt the product as separate parts, each with one job: reading, language, search, answering and operations.
+**December 2026: the version that fits.** We stopped asking who would pay for a hosted app, and asked what companies can't easily get elsewhere: search across languages and formats, on hardware they control. We removed the checkout, the Google sign-in and the cloud server. syntextai.com now runs on a laptop in my home. Then we rebuilt the product as separate parts, each with one job: reading, language, search, answering and operations.
 
-Each pivot left something behind. The study tool taught us to transcribe video, which came back this month and now works. The team tool left accounts, roles and workspaces. What's new is the focus.
+Every pivot was a measurement. The product is what survived them.
 
 ## 1. Search across languages
 
@@ -86,6 +86,6 @@ syntextai.com runs hybrid, in production, on that 2018 laptop. Syntext already s
 
 Syntext is on GitHub: [github.com/Sarsue/SynTextAI](https://github.com/Sarsue/SynTextAI).
 
-Putting it into production takes more than the code: infrastructure, access control, connections to your systems, model choice, monitoring and upkeep. That's what Osas Inc does. We deploy Syntext, build private knowledge assistants, and connect AI to the systems a company already runs. We take it from the problem through to production.
+Putting it into production takes more than the code: infrastructure, access control, connections to your systems, model choice, monitoring and upkeep. That's what Osas Inc does. I've made the expensive mistakes on my own product: charging before knowing the customer, and paying for infrastructure nobody used. Clients don't have to pay for them again. We deploy Syntext, build private knowledge assistants, and connect AI to the systems a company already runs. We take it from the problem through to production.
 
 [Visit Osas Inc](https://osas-inc.com)
