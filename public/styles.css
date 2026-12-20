@@ -1136,6 +1136,10 @@ ul {
 }
 
 @media (max-width: 576px) {
+    /* Five menu items on one line, down to 360px wide. */
+    .main-header nav ul { gap: 0.7rem; flex-wrap: nowrap; }
+    .main-header nav a { font-size: 0.85rem; white-space: nowrap; }
+
     .cta-container {
         flex-direction: column;
         gap: 0.7rem;
