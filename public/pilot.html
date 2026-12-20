@@ -31,7 +31,13 @@
     .pilot .price { background: var(--cream-elev); border: 1px solid var(--rule); padding: 1.4rem; }
     .pilot .price p:last-child { margin-bottom: 0; }
     .pilot .amount { font-size: 1.5rem; font-weight: 700; color: var(--dark); margin-bottom: 0.5rem; }
+    .pilot .demo { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; align-items: start; margin: 1.2rem 0; }
+    .pilot .demo figure { margin: 0; }
+    .pilot .demo img { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 2px; }
+    .pilot .demo figcaption { font-size: 0.9rem; line-height: 1.5; color: var(--text-mute); margin-top: 0.5rem; }
+    .pilot .note { font-size: 0.9rem; color: var(--text-mute); }
     @media (max-width: 576px) {
+      .pilot .demo { grid-template-columns: 1fr; }
       .pilot h1 { font-size: 1.9rem; }
       .pilot thead { display: none; }
       .pilot tr { display: block; padding: 0.8rem 0; border-bottom: 1px solid var(--rule); }
@@ -84,6 +90,20 @@
       </ul>
       <p>It runs on <a href="https://syntextai.com" target="_blank" rel="noopener">Syntext</a>, which is free and open source. You pay for the work, not for seats. If we stop working together, you keep the system.</p>
 
+      <h2>See it work</h2>
+      <p>A technician asks in French. The manual is in English.</p>
+      <div class="demo">
+        <figure>
+          <img src="images/pilot-answer.webp" width="648" height="619" alt="Syntext on a phone. Question in French: the compressor shows E07, what do I check first? Answer in French: check the oil level first, and if it is below the lower mark, top it up before anything else. Source: service manual, page 4.">
+          <figcaption><strong>The answer.</strong> &ldquo;Check the oil level first. If it is below the lower mark, top it up before anything else.&rdquo; The link goes to page 4.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/pilot-page.webp" width="1109" height="665" alt="Page 4 of the English service manual. Under E07, high discharge temperature, the first check is the oil level.">
+          <figcaption><strong>The page.</strong> The technician opens it and checks before touching the machine.</figcaption>
+        </figure>
+      </div>
+      <p class="note">The answer is a real one from Syntext. The compressor and its manual are made up for this example. I added the yellow highlight.</p>
+
       <h2>How the three weeks go</h2>
       <table>
         <thead><tr><th>Week</th><th>What I do</th><th>What I need from you</th></tr></thead>
@@ -98,16 +118,16 @@
       <p>If the manuals or your people are not available on time, the end date moves by the same number of days.</p>
 
       <h2>How we know it worked</h2>
-      <p>Before any work begins, you approve the 30 questions and the pass mark in writing. An answer passes when it matches the answer you approved and links to a page that states it. Your technician and I check each one together, and the final run in week 3 is the one that counts.</p>
+      <p>Before any work begins, you approve the 30 questions and the pass mark in writing. An answer passes when it gives the correct information and links to a page that supports it. It does not need the same words. It fails if it is wrong, leaves out something that matters, or links to the wrong page. Your technician and I check each one together, and the final run in week 3 is the one that counts.</p>
       <p>At the end you get the results for every question, including the ones it missed. Then you decide whether to continue.</p>
 
       <h2>Where your documents go</h2>
-      <p>You choose:</p>
+      <p>Your original files stay on your computer either way. You choose where the AI runs:</p>
       <ul>
-        <li><strong>With an AI provider.</strong> Syntext and your files stay on your computer. The text of each document is sent once to the provider you pick, so it can be searched. Each question is sent with the passages that answer it. No special hardware needed.</li>
+        <li><strong>With an AI provider.</strong> Some text leaves your network. When a document is added, its text is sent to the provider you pick, so it can be searched. When someone asks a question, the question and the passages that may answer it are sent too. The provider&rsquo;s own rules decide how long it keeps that text, so we read them together before you choose. No special hardware needed.</li>
         <li><strong>Fully private.</strong> The AI models run on your own hardware and nothing leaves your network. This needs a computer with a suitable graphics card and is quoted separately.</li>
       </ul>
-      <p>Nothing is sent to Osas Inc.</p>
+      <p>Syntext sends nothing to Osas Inc. During the pilot I see your manuals only to set up and test the system.</p>
 
       <h2>What it does not do</h2>
       <ul>
@@ -121,11 +141,11 @@
         <p class="amount">$5,000 CAD, fixed, plus applicable tax</p>
         <p>$2,500 to start, $2,500 at the end. If the pilot misses the pass mark we agreed, you don&rsquo;t pay the second $2,500.</p>
         <p>Includes installation, loading, testing, training and the results. Your computer, and any AI provider&rsquo;s charges, are separate and paid by you directly.</p>
-        <p><strong>Afterwards, only if you want it:</strong> $750 CAD a month, plus applicable tax. It covers updates, backup checks, fixing problems, adding manuals and small settings changes, up to 4 hours a month. Unused hours do not carry over. I reply within one business day. New features and integrations are quoted separately.</p>
+        <p><strong>Afterwards, only if you want it:</strong> $750 CAD a month, plus applicable tax. It covers updates, backup checks, fixing problems, adding manuals and small settings changes, up to 4 hours a month. Adding manuals counts toward those hours, and unused hours do not carry over. I reply within one business day, though a fix can take longer. Anything beyond 4 hours, and any new feature or integration, is quoted first and starts only when you approve it.</p>
       </div>
 
       <h2>Who you work with</h2>
-      <p>Me, Osas. I have spent fifteen years building technology for hard problems. In Winnipeg I led the team that built MADISON, which put the right repair answer in front of aircraft technicians, and I trained them on the floor. Diagnosis time dropped, and junior technicians reached senior level in weeks.</p>
+      <p>Me, Osas. I have spent fifteen years building technology for hard problems. I led the team that built MADISON, an AI assistant for aircraft technicians. I was on the floor in Winnipeg, training the people who used it. <a href="https://www.theglobeandmail.com/investing/markets/stocks/MSFT/pressreleases/32607887/contextere-showcases-deployed-ai-at-cansec-madison-brings-real-time-insight-to-the-front-line/" target="_blank" rel="noopener">It was showcased at CANSEC.</a></p>
 
       <h2>Start</h2>
       <p>Send me one manual and five questions your team asks often. We will talk for 30 minutes about whether a pilot makes sense. The call is free.</p>
