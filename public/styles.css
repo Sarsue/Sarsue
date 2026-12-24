@@ -1136,6 +1136,9 @@ ul {
 }
 
 @media (max-width: 576px) {
+    /* Keep the heading clear of the two-row fixed header. */
+    #help { scroll-margin-top: 3rem; }
+
     /* Five menu items on one line, down to 360px wide. */
     .main-header nav ul { gap: 0.7rem; flex-wrap: nowrap; }
     .main-header nav a { font-size: 0.85rem; white-space: nowrap; }
@@ -1598,6 +1601,9 @@ ul {
     }
     .process-step {
         gap: 1rem;
+    }
+    #help .four-col {
+        grid-template-columns: 1fr;
     }
 }
 #loading { display: none; color: #B0B0B0; text-align: center; margin-top: 20px; }
